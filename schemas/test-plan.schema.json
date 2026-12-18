@@ -51,9 +51,10 @@
           "symbols": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_.:-]*$"
             },
-            "description": "Symbols the test calls that the change adds or changes"
+            "description": "Bare names (a function, type or command such as greeting or list) that the test uses and the change adds or changes; not signatures"
           },
           "inputs": {
             "type": "string",

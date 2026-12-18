@@ -148,9 +148,20 @@ def attempt(run, do, check, name):
         return f"Your previous attempt was rejected: {e}\n"
     try:
         check()
-        return None
+        result = None
     except StepError as e:
-        return feedback(run, name, e)
+        result = feedback(run, name, e)
+    keep_attempt(run, name)
+    return result
+
+
+def keep_attempt(run, name):
+    """Keeps each attempt's record (07-red/<id>.1.json, .2.json ...), since the next
+    attempt overwrites <id>.json."""
+    path = run.file(name)
+    if path.exists():
+        n = len(list(path.parent.glob(f"{path.stem}.*.json"))) + 1
+        path.with_name(f"{path.stem}.{n}.json").write_text(path.read_text())
 
 
 def red_green(run, test, log):
@@ -197,15 +208,19 @@ def red_green(run, test, log):
             raise StepError(f"{tid}: no test that compiles after {red_tries} attempts")
 
 
-def run_case(run, case_dir):
-    """Every step for a case. The analyst and planner are still replayed; the test writer
-    and implementer are real agents."""
+def run_case(run, case_dir, replay_plan=False):
+    """Every step for a case. The analyst is still replayed; the test planner (unless
+    replay_plan), test writer and implementer are real agents."""
+    from . import planner
     replay_dir = Path(case_dir) / "replay"
     repo.intake(run, case_dir)
     repo.repo_map(run)
     repo.baseline(run)
     replay.copy_step(run, replay_dir, "04-criteria.json", "criteria")
-    replay.copy_step(run, replay_dir, "06-test-plan.json", "test-plan")
+    if replay_plan:
+        replay.copy_step(run, replay_dir, "06-test-plan.json", "test-plan")
+    else:
+        planner.plan_tests(run)
     log = {}
     try:
         for test in run.read("06-test-plan.json")["tests"]:

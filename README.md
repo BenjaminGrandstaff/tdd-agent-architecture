@@ -56,7 +56,7 @@ podman build -t tdd-cpp images/cpp
 podman build -t tdd-python images/python
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/python -m pipeline replay --run runs/l1 --case cases/level-1   # whole case, agents replayed
-.venv/bin/python -m pipeline run --run runs/l1a --case cases/level-1     # test writer and implementer are real agents
+.venv/bin/python -m pipeline run --run runs/l1a --case cases/level-1     # planner, test writer, implementer are real agents
 .venv/bin/python -m pytest tests                                         # checks and retries, no model needed
 ```
 
@@ -81,5 +81,7 @@ run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
   agents add `jenkins-job list`: 3 of 3 runs pass. Getting there took two changes to the
   test plan, found by the hidden tests: inputs that rule out shortcuts, and exact input
   data in the repo's real formats (findings 10 and 11).
-- **Next:** the test planner as a real agent, since levels 1 and 2 show the plan decides
-  the result; then level 3.
+- **Test planner: done.** With the planner, test writer and implementer all real, 6 of 6
+  runs pass levels 1 and 2. Only the analyst is still hand-written.
+- **Next:** level 3 (the scaler's CPU check: several files, and fakes for Jenkins, libvirt
+  and `/proc`), the first case nothing in the prompts was tuned on.

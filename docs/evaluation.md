@@ -47,8 +47,8 @@ planned tests pass before any change).
 
 | Level | Case written | Deterministic steps | Agents |
 |---|---|---|---|
-| 1 | Yes: CR, hidden tests, reference, replay, bad edits ([`cases/level-1`](../cases/level-1)) | Pass, with replayed agents | Test writer and implementer: 3 of 3 runs pass, every attempt accepted first time, same fix as the reference each time. About 2,000 input tokens per call, 4 calls per run |
-| 2 | Yes ([`cases/level-2`](../cases/level-2)) | Pass, with replayed agents; pytest set up from nothing | 3 of 3 runs pass, every attempt accepted first time, after two fixes to the plan (findings 10 and 11). Test writer about 3,000 input tokens per call, implementer about 12,500 |
+| 1 | Yes: CR, hidden tests, reference, replay, bad edits ([`cases/level-1`](../cases/level-1)) | Pass, with replayed agents | With the planner too: 3 of 3 pass. Test writer and implementer alone: 3 of 3 runs pass, every attempt accepted first time, same fix as the reference each time. About 2,000 input tokens per call, 4 calls per run |
+| 2 | Yes ([`cases/level-2`](../cases/level-2)) | Pass, with replayed agents; pytest set up from nothing | With the planner too: 3 of 3 pass, one green retry. Test writer and implementer alone: 3 of 3 runs pass, every attempt accepted first time, after two fixes to the plan (findings 10 and 11). Test writer about 3,000 input tokens per call, implementer about 12,500 |
 | 3-5 | No | No | No |
 
 ## Order of work

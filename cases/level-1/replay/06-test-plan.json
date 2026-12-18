@@ -11,7 +11,8 @@
       "kind": "new_behavior",
       "symbols": [
         "greeting"
-      ]
+      ],
+      "inputs": "In main() of src/greeting_test.cpp, with the existing check lambda: greeting(\"Jenkins\", \"Hi\") == \"Hi, Jenkins!\""
     },
     {
       "id": "default-salutation",
@@ -23,7 +24,8 @@
       "kind": "guard",
       "symbols": [
         "greeting"
-      ]
+      ],
+      "inputs": "In main() of src/greeting_test.cpp, with the existing check lambda: greeting(\"Ada\") == \"Hello, Ada!\""
     },
     {
       "id": "custom-salutation-empty-name",
@@ -36,7 +38,8 @@
       "kind": "new_behavior",
       "symbols": [
         "greeting"
-      ]
+      ],
+      "inputs": "In main() of src/greeting_test.cpp, with the existing check lambda: greeting(\"\", \"Hi\") == \"Hi, world!\""
     }
   ]
 }

@@ -6,10 +6,11 @@
 
 ## Input packet
 
-- Criteria and change surface
-- Signatures of the symbols to change
-- One existing test file next to them, in full, as a style example
-- The test framework and test command
+- The CR and the criteria
+- Language, test framework, and where new test files go
+- The list of files in the repo
+- Every existing test file and test setup file, in full
+- The source files in full, up to 60,000 characters; above that, signatures only
 
 ## Output
 
@@ -17,7 +18,7 @@
 
 ## Tools
 
-`show_symbol(name)`, read-only, at most 5 calls.
+None; it replies with the plan as JSON, checked against the schema.
 
 ## Rules in its prompt
 
@@ -27,4 +28,8 @@
 
 ## Checked by code
 
-Code checks every criterion has a test and every file is a test file.
+The plan matches the schema (with `inputs` and `symbols` required, and symbols as bare
+names); ids are unique; every criterion has a test and every test names a real criterion;
+every file is a test file the framework can run; each new-behavior test's file is named
+after a source file, so the implementer has something to change; inputs are not empty. A
+rejected plan goes back with the problems, at most 3 attempts.
