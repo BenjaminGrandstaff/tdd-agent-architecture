@@ -9,7 +9,8 @@
     python -m pipeline replay   --run RUN --case CASE   (every step, agents replayed)
     python -m pipeline run      --run RUN --case CASE   (every step; the test planner, test writer
                                                          and implementer are real agents via claude -p;
-                                                         --replay-plan uses the case's hand-written plan)
+                                                         --replay-plan and --replay-criteria use the
+                                                         case's hand-written plan or criteria)
 
 Exit codes: 0 done, 1 failed, 2 stopped for a person.
 """
@@ -49,6 +50,7 @@ def main():
     p.add_argument("--case")
     p.add_argument("--test")
     p.add_argument("--replay-plan", action="store_true")
+    p.add_argument("--replay-criteria", action="store_true")
     a = p.parse_args()
     run = Run(a.run)
     try:
@@ -59,7 +61,7 @@ def main():
                   "green": lambda: checks.check_green(run, a.test),
                   "grade": lambda: grade.grade(run),
                   "replay": lambda: replay_case(run, a.case),
-                  "run": lambda: agents.run_case(run, a.case, a.replay_plan)}[a.step]()
+                  "run": lambda: agents.run_case(run, a.case, a.replay_plan, a.replay_criteria)}[a.step]()
     except StepError as e:
         print(f"{a.step}: {'stopped' if e.code == 2 else 'failed'}: {e}", file=sys.stderr)
         sys.exit(e.code)

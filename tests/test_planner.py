@@ -87,3 +87,9 @@ def test_packet_holds_no_hidden_tests(l2):
     text = planner.packet(l2)
     assert "an-even-longer-name-of-30-char" not in text and "test_hidden" not in text
     assert "jenkins-job" in text and "tests/unit/conftest.py" in text
+
+
+def test_rejects_an_invented_function(l2):
+    p = plan("level-2")
+    p["tests"][0]["symbols"] = ["list_jobs"]
+    assert any("list_jobs is neither in the code nor asked for" in x for x in planner.check_plan(l2, p))

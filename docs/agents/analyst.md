@@ -6,8 +6,9 @@
 
 ## Input packet
 
-- The CR (`cr.json`)
-- Repo summary: languages, top-level folders, module names. No code.
+- The CR
+- Language and test framework
+- The list of files, the test files, and the names defined in the source (no code)
 
 ## Output
 
@@ -15,7 +16,7 @@
 
 ## Tools
 
-None.
+None; it replies with the criteria as JSON, checked against the schema.
 
 ## Rules in its prompt
 
@@ -26,3 +27,5 @@ None.
 ## Checked by code
 
 Any open question, or `too_broad: true`, stops the run for a person.
+
+Results so far: stopped the vague level 5 CR in 3 of 3 runs, and asked nothing on levels 1-3 (finding 20). About 2,700 input and 1,300 output tokens per call.

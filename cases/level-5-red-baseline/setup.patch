@@ -1,0 +1,11 @@
+--- a/example/src/greeting.cpp
++++ b/example/src/greeting.cpp
+@@ -1,7 +1,7 @@
+ #include "greeting.h"
+ 
+ std::string greeting(std::string_view name) {
+-    return "Hello, " + std::string(name.empty() ? "world" : name) + "!";
++    return "Hullo, " + std::string(name.empty() ? "world" : name) + "!";
+ }
+ 
+ std::string compiler_description() {

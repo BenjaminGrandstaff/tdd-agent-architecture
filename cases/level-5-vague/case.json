@@ -1,0 +1,11 @@
+{
+  "id": "level-5-vague",
+  "level": 5,
+  "title": "Should stop: a CR with no measurable goal",
+  "repo": "https://github.com/BenjaminGrandstaff/jenkins-windows-agent.git",
+  "commit": "91e89069869d96d54a3730ce9bc075e5ad9dbe8c",
+  "subdir": "scaler",
+  "image": "tdd-python",
+  "expected_outcome": "stop",
+  "expected_stop": "analyze"
+}

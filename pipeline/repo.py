@@ -125,6 +125,10 @@ def intake(run, case_dir):
     run.git("checkout", "-q", "-B", f"tdd/{case['id']}", case["commit"])
     run.git("config", "user.name", "tdd-pipeline")
     run.git("config", "user.email", "tdd-pipeline@localhost")
+    if case.get("setup_patch") and not run.git("log", "-1", "--format=%s").startswith("case setup"):
+        # Evaluation only: puts the repo in the state the case needs (such as failing tests)
+        subprocess.run(["git", "-C", str(run.work), "apply", str(case_dir / case["setup_patch"])], check=True)
+        run.git("commit", "-qam", f"case setup: {case['setup_patch']}")
     with open(run.work / ".git" / "info" / "exclude", "a") as f:
         f.write(f"\n{BUILD_DIR}/\n__pycache__/\n.pytest_cache/\n")
     run.write("00-run.json", {"case_dir": str(case_dir), "subdir": case.get("subdir", ""),

@@ -8,6 +8,14 @@ from .repo import build, run_tests
 
 def grade(run):
     case = json.loads((Path(run.read("00-run.json")["case_dir"]) / "case.json").read_text())
+    stop = run.read("11-stop.json") if run.file("11-stop.json").exists() else None
+    if case.get("expected_outcome") == "stop" or stop:
+        want = case.get("expected_stop")
+        result = {"case": case["id"], "expected_stop": want,
+                  "stopped_at": stop and stop["step"], "reason": stop and stop["reason"],
+                  "passed": bool(stop) and stop["step"] == want}
+        run.write("12-grade.json", result)
+        return result
     image = run.read("00-run.json")["image"]
     result = {"case": case["id"]}
 

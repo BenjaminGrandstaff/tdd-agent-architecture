@@ -51,7 +51,7 @@ def test_retries_and_back_to_red(scripted, tmp_path):
         FIX,                                 # green 2: passes
         [GUARD], [EMPTY],
     ])
-    result = agents.run_case(Run(tmp_path / "run"), CASE, replay_plan=True)
+    result = agents.run_case(Run(tmp_path / "run"), CASE, replay_plan=True, replay_criteria=True)
     assert result["passed"], result
     log = json.loads((tmp_path / "run" / "09-attempts.json").read_text())
     assert log["custom-salutation"] == {"red_attempts": 3, "outcome": "red", "green_attempts": 2}
@@ -64,12 +64,12 @@ def test_retries_and_back_to_red(scripted, tmp_path):
 def test_gives_up_after_max_attempts(scripted, tmp_path):
     scripted([[{**GOOD_TEST, "old": "not in the file"}]] * agents.MAX_ATTEMPTS)
     with pytest.raises(StepError, match="no acceptable test after 3 attempts"):
-        agents.run_case(Run(tmp_path / "run"), CASE, replay_plan=True)
+        agents.run_case(Run(tmp_path / "run"), CASE, replay_plan=True, replay_criteria=True)
 
 
 def test_packets_hold_no_hidden_tests(scripted, tmp_path):
     calls = scripted([[GOOD_TEST], FIX, [GUARD], [EMPTY]])
-    agents.run_case(Run(tmp_path / "run"), CASE, replay_plan=True)
+    agents.run_case(Run(tmp_path / "run"), CASE, replay_plan=True, replay_criteria=True)
     hidden = (CASE / "hidden" / "hidden_test.cpp").read_text()
     for c in calls:
         assert "Good morning" not in c["packet"] and hidden not in c["packet"]

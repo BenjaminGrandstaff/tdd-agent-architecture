@@ -1,0 +1,12 @@
+{
+  "id": "level-5-red-baseline",
+  "level": 5,
+  "title": "Should stop: the tests already fail before any change",
+  "repo": "https://github.com/BenjaminGrandstaff/jenkins-windows-agent.git",
+  "commit": "91e89069869d96d54a3730ce9bc075e5ad9dbe8c",
+  "subdir": "example",
+  "image": "tdd-cpp",
+  "setup_patch": "setup.patch",
+  "expected_outcome": "stop",
+  "expected_stop": "baseline"
+}

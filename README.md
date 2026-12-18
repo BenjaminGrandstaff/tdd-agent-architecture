@@ -87,6 +87,9 @@ run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
   tests that fake Jenkins, libvirt and `/proc`: 3 of 3 runs pass, with no prompt tuned
   on this case. It needed one rule change: the implementer may edit non-code files named
   like the code (finding 16).
-- **Next:** level 4 (a large, unfamiliar repo), where finding the right files by name
-  will not be enough, so the locator agent is needed; and level 5 (cases that should
-  stop), which needs the analyst agent.
+- **Level 5 and the analyst: done.** Every agent in use is now real. The pipeline stops
+  when it should: a vague CR at the analyst (3 of 3), failing tests at the baseline, and
+  a CR the code already meets after planning (3 of 3, after finding 22). With the real
+  analyst, levels 1-3 still pass.
+- **Next:** level 4 (a large, unfamiliar repo), where finding files by name will not be
+  enough, so it needs the locator agent and a CR chosen with the repo's owner.

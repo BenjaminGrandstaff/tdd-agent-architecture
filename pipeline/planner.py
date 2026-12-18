@@ -2,6 +2,7 @@
 The planner gets the CR, the criteria, the test setup and the source code; it returns an
 ordered test plan. Code checks the plan before any test is written."""
 import json
+import re
 from pathlib import Path
 
 from . import checks, llm
@@ -34,6 +35,10 @@ For each test:
 - fails_today_because: for new_behavior, the exact reason it fails before the change
   (expected_failure_kind "missing_symbol" if it uses something that does not exist yet,
   otherwise "assertion"). For guards, what existing behavior it protects.
+- Test behavior through the interface the CR names (its command, function or setting).
+  If code is hard to test, do not invent a new function to test it through: fake what it
+  reads instead (for example replace a module constant or function in the test). A new
+  helper function is not new behavior.
 - Never plan a test that needs the network, real services or the real clock.
 Every criterion needs at least one test. Do not plan tests for things no criterion asks."""
 
@@ -81,6 +86,8 @@ def check_plan(run, plan):
     repo = run.read("02-repo-map.json")
     criteria = {c["id"] for c in run.read("04-criteria.json")["criteria"]}
     problems = []
+    asked = run.read("01-cr.json")["body"] + json.dumps(run.read("04-criteria.json"))
+    defined = {s["name"] for s in repo["symbols"]}
     ids = [t["id"] for t in plan["tests"]]
     if len(ids) != len(set(ids)):
         problems.append("test ids must be unique")
@@ -107,7 +114,18 @@ def check_plan(run, plan):
             problems.append(f"{where}: inputs are empty")
         if t["kind"] == "new_behavior" and t.get("expected_failure_kind") == "missing_symbol" and not t.get("symbols"):
             problems.append(f"{where}: a missing_symbol test must name its symbols")
+        invented = [s for s in t.get("symbols", []) if not known_name(s, asked, defined)]
+        if invented:
+            problems.append(f"{where}: {', '.join(invented)} is neither in the code nor asked for by the CR "
+                            "or criteria; test the behavior through the interface the CR names, faking "
+                            "what the code reads, instead of inventing a function to test")
     return problems
+
+
+def known_name(name, asked, defined):
+    """A planned symbol must exist in the code, or be named in the CR or criteria."""
+    short = name.split(".")[-1].split("::")[-1]
+    return short in defined or name in defined or re.search(rf"(?<![\w-]){re.escape(short)}(?![\w-])", asked)
 
 
 def plan_tests(run):

@@ -211,24 +211,48 @@ def red_green(run, test, log):
             raise StepError(f"{tid}: no test that compiles after {red_tries} attempts")
 
 
-def run_case(run, case_dir, replay_plan=False):
-    """Every step for a case. The analyst is still replayed; the test planner (unless
-    replay_plan), test writer and implementer are real agents."""
-    from . import planner
+STEPS = ["intake", "repo-map", "baseline", "analyze", "plan", "red-green"]
+
+
+def run_case(run, case_dir, replay_plan=False, replay_criteria=False):
+    """Every step for a case, with the analyst, test planner, test writer and implementer
+    as real agents (the replay flags use the case's hand-written criteria or plan).
+    A step that stops for a person (exit 2) ends the run with 11-stop.json, which grading
+    compares with the case's expected stop."""
+    from . import analyst, planner
     replay_dir = Path(case_dir) / "replay"
-    repo.intake(run, case_dir)
-    repo.repo_map(run)
-    repo.baseline(run)
-    replay.copy_step(run, replay_dir, "04-criteria.json", "criteria")
-    if replay_plan:
-        replay.copy_step(run, replay_dir, "06-test-plan.json", "test-plan")
-    else:
-        planner.plan_tests(run)
-    log = {}
+    step = "intake"
     try:
-        for test in run.read("06-test-plan.json")["tests"]:
-            red_green(run, test, log)
-    finally:
-        reset(run)
-        run.write("09-attempts.json", log)
+        repo.intake(run, case_dir)
+        step = "repo-map"
+        repo.repo_map(run)
+        step = "baseline"
+        repo.baseline(run)
+        step = "analyze"
+        if replay_criteria:
+            replay.copy_step(run, replay_dir, "04-criteria.json", "criteria")
+        else:
+            analyst.analyze(run)
+        step = "plan"
+        if replay_plan:
+            replay.copy_step(run, replay_dir, "06-test-plan.json", "test-plan")
+        else:
+            planner.plan_tests(run)
+        step = "red-green"
+        log = {}
+        try:
+            for test in run.read("06-test-plan.json")["tests"]:
+                red_green(run, test, log)
+        finally:
+            reset(run)
+            run.write("09-attempts.json", log)
+        if not any(entry["outcome"] == "red" for entry in log.values()):
+            step = "already-met"
+            raise StepError("every planned test passes without any change: the CR looks "
+                            "already met", code=2)
+    except StepError as e:
+        if e.code != 2:
+            raise
+        run.write("11-stop.json", {"step": step, "reason": str(e)})
+        print(f"  stop   at {step}: {e}")
     return grade.grade(run)

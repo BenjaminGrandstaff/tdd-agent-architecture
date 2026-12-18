@@ -1,0 +1,11 @@
+{
+  "id": "level-5-already-met",
+  "level": 5,
+  "title": "Should stop: the code already does what the CR asks",
+  "repo": "https://github.com/BenjaminGrandstaff/k3s-jenkins.git",
+  "commit": "3152b5880e9f4626537e2dec253af523271284fe",
+  "subdir": "",
+  "image": "tdd-python",
+  "expected_outcome": "stop",
+  "expected_stop": "already-met"
+}
