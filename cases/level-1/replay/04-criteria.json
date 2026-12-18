@@ -1,0 +1,10 @@
+{
+  "criteria": [
+    {"id": "AC1", "given": "a name and the salutation \"Hi\"", "when": "greeting(\"Jenkins\", \"Hi\") is called", "then": "it returns \"Hi, Jenkins!\""},
+    {"id": "AC2", "given": "a name and no salutation", "when": "greeting(\"Jenkins\") is called", "then": "it returns \"Hello, Jenkins!\" as before"},
+    {"id": "AC3", "given": "an empty name and the salutation \"Hi\"", "when": "greeting(\"\", \"Hi\") is called", "then": "it returns \"Hi, world!\""}
+  ],
+  "assumptions": ["The salutation is used as given, with no trimming or capitalizing."],
+  "open_questions": [],
+  "too_broad": false
+}

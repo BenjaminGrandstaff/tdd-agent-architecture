@@ -1,0 +1,42 @@
+"""Evaluation only: grades a finished run against the case's hidden tests."""
+import json
+from pathlib import Path
+
+from .core import sandbox, trim
+from .repo import build, run_tests
+
+
+def grade(run):
+    case = json.loads((Path(run.read("00-run.json")["case_dir"]) / "case.json").read_text())
+    image = run.read("00-run.json")["image"]
+    result = {"case": case["id"]}
+
+    code, out = sandbox(run, case["hidden_tests"]["command"], image)
+    result["hidden_tests_pass"] = code == 0
+    result["hidden_output"] = trim(out, 1500)
+
+    ok, _ = build(run)
+    suite = run_tests(run) if ok else {"tests": []}
+    result["suite_passes"] = ok and all(t["outcome"] == "passed" for t in suite["tests"])
+
+    # Tests matter: with the green commits reverted, the run's own tests must fail again
+    log = run.git("log", "--format=%H %s", f"{case['commit']}..HEAD").splitlines()
+    greens = [line.split()[0] for line in log if line.split(" ", 1)[1].startswith("feat:")]
+    reds = [line for line in log if " (red)" in line]
+    result["red_commits"], result["green_commits"] = len(reds), len(greens)
+    if greens:
+        head = run.git("rev-parse", "HEAD").strip()
+        run.git("revert", "--no-commit", *greens)
+        ok, _ = build(run)
+        reverted = run_tests(run) if ok else None
+        result["tests_matter"] = (not ok) or any(t["outcome"] != "passed" for t in reverted["tests"])
+        run.git("revert", "--abort", check=False)
+        run.git("reset", "-q", "--hard", head)
+    else:
+        result["tests_matter"] = False
+
+    # In scope: files changed compared with the case's commit
+    result["files_changed"] = run.git("diff", "--name-only", case["commit"], "HEAD").split()
+    result["passed"] = all([result["hidden_tests_pass"], result["suite_passes"], result["tests_matter"]])
+    run.write("12-grade.json", result)
+    return result

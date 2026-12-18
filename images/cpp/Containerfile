@@ -1,0 +1,5 @@
+# Build and test environment for C and C++ cases: GCC, CMake and CTest.
+FROM docker.io/library/gcc:16
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends cmake ninja-build >/dev/null \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /work

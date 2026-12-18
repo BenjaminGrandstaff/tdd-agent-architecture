@@ -116,6 +116,33 @@
           "from"
         ]
       }
+    },
+    "test_targets": {
+      "type": "array",
+      "description": "Units the test command can run one at a time, and the files each is built from",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "files"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "subdir": {
+      "type": "string",
+      "description": "Folder of the repo the run works in; paths are relative to it"
     }
   },
   "required": [
@@ -123,6 +150,7 @@
     "commands",
     "files",
     "symbols",
-    "test_map"
+    "test_map",
+    "test_targets"
   ]
 }

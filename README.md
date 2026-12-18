@@ -43,8 +43,29 @@ then tested at several levels of complexity before code is written for each step
 | [`schemas/`](schemas/) | JSON Schemas for the files passed between steps |
 | [`examples/`](examples/) | Step files written by hand for evaluation cases, checked against the schemas |
 | `validate.py` | Checks the schemas, and every example against its schema; runs in CI |
+| [`pipeline/`](pipeline/) | The deterministic steps so far: intake, repo map, baseline, and the red and green checks |
+| [`cases/`](cases/) | Evaluation cases: the CR, hidden tests, reference solution, replayed agent work and bad edits |
+| [`tests/`](tests/) | Tests of the deterministic steps on the cases, with no model; run in CI |
+
+## Running level 1
+
+Needs Python 3.12+ and podman. Every build and test runs in a container with no network.
+
+```sh
+podman build -t tdd-cpp images/cpp
+python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+.venv/bin/python -m pipeline replay --run runs/l1 --case cases/level-1   # whole case, agents replayed
+.venv/bin/python -m pytest tests                                         # checks accept good work, reject bad
+```
+
+`replay` stands in for the agents with hand-written work from `cases/level-1/replay/`, so
+the code steps are tested before any model is involved. Each step writes its file to the
+run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
 
 ## Status
 
-Architecture draft. Next: refine it against the evaluation cases, then build and test
-the deterministic steps before the agents.
+- **Level 1, deterministic steps: done.** Intake, repo map, baseline and the red and green
+  checks run the case end to end with replayed agents, and pass the hidden tests. Tests
+  check they reject bad agent work: a syntax error, an unplanned symbol, source edits at
+  red, test edits at green, and a fix that breaks existing behavior.
+- **Next:** the first agents (test writer and implementer) on level 1, then level 2.

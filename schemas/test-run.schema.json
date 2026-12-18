@@ -55,6 +55,66 @@
           "outcome"
         ]
       }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ok"
+      ],
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        },
+        "failure_kind": {
+          "type": "string",
+          "enum": [
+            "missing_symbol",
+            "syntax",
+            "import",
+            "other"
+          ]
+        },
+        "error_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "output": {
+          "type": "string"
+        }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "accepted",
+        "reason"
+      ],
+      "properties": {
+        "accepted": {
+          "type": "boolean"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "red",
+            "guard",
+            "already_passing",
+            "green",
+            "baseline",
+            "back_to_red"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "test_id": {
+      "type": "string"
     }
   },
   "required": [

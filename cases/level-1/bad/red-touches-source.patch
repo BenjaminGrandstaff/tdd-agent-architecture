@@ -1,0 +1,22 @@
+diff --git a/example/src/greeting.h b/example/src/greeting.h
+index c3f1d49..d0adce0 100644
+--- a/example/src/greeting.h
++++ b/example/src/greeting.h
+@@ -2,5 +2,5 @@
+ #include <string>
+ #include <string_view>
+ 
+-std::string greeting(std::string_view name);
++std::string greeting(std::string_view name, std::string_view salutation = "Hello");
+ std::string compiler_description();
+diff --git a/example/src/greeting_test.cpp b/example/src/greeting_test.cpp
+index e548f91..1eface0 100644
+--- a/example/src/greeting_test.cpp
++++ b/example/src/greeting_test.cpp
+@@ -11,5 +11,6 @@ int main() {
+     };
+     check(greeting("Jenkins"), "Hello, Jenkins!");
+     check(greeting(""), "Hello, world!");
++    check(greeting("Jenkins", "Hi"), "Hi, Jenkins!");
+     return failures == 0 ? 0 : 1;
+ }

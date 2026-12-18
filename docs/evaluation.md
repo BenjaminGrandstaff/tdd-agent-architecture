@@ -43,6 +43,13 @@ Level 5 passes only if the run stops at the right step with a useful reason: ope
 questions at step 4, the failing tests at step 3, and "already met" at step 6 (the
 planned tests pass before any change).
 
+## Progress
+
+| Level | Case written | Deterministic steps | Agents |
+|---|---|---|---|
+| 1 | Yes: CR, hidden tests, reference, replay, bad edits ([`cases/level-1`](../cases/level-1)) | Pass, with replayed agents | Not started |
+| 2-5 | No | No | No |
+
 ## Order of work
 
 1. Write each case's CR, hidden tests and reference solution. Check the hidden tests

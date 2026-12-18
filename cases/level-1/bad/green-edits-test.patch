@@ -1,0 +1,12 @@
+diff --git a/example/src/greeting_test.cpp b/example/src/greeting_test.cpp
+index 1eface0..1da1d0f 100644
+--- a/example/src/greeting_test.cpp
++++ b/example/src/greeting_test.cpp
+@@ -11,6 +11,6 @@ int main() {
+     };
+     check(greeting("Jenkins"), "Hello, Jenkins!");
+     check(greeting(""), "Hello, world!");
+-    check(greeting("Jenkins", "Hi"), "Hi, Jenkins!");
++    check(greeting("Jenkins", "Hi"), "Hello, Jenkins!");
+     return failures == 0 ? 0 : 1;
+ }

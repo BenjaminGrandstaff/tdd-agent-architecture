@@ -93,15 +93,22 @@ For the next planned test:
 - **Guard tests** (`kind: guard`) protect behavior the CR must not break. They must
   **pass** at this step, are committed as `test: <test-id> (guard)`, and have no green
   step.
+- A `new_behavior` test that **already passes** is accepted as `already_passing`, with
+  no green step: an earlier green step covered it (in level 1, the empty-name test passes
+  once the salutation exists). It is committed as `test: <test-id> (already passing)`.
 - On rejection, the failure output goes back to the agent; at most N attempts.
-- **Out:** `red/<test-id>.json`, and a commit `test: <test-id> (red)`.
+- **Out:** `07-red/<test-id>.json`, and a commit `test: <test-id> (red)`.
 
 ### 8. Green (agent: [implementer](agents/implementer.md), checked by code)
 - **Agent** changes source files to make the failing test pass. It cannot edit tests.
 - **Code** runs the test, then the full suite; both must pass.
 - On failure, the output goes back to the agent; at most N attempts. If it still fails,
   the run stops at this test and reports, keeping all earlier commits.
-- **Out:** `green/<test-id>.json`, and a commit `feat: <test-id> (green)`.
+- If the build fails **inside a test file**, the test is at fault, not the fix: in
+  compiled languages an error in the test can hide behind the missing symbol at red. The
+  verdict is `back_to_red`; the test returns to the test writer, and the implementer is
+  not charged an attempt.
+- **Out:** `08-green/<test-id>.json`, and a commit `feat: <test-id> (green)`.
 
 Steps 7 and 8 repeat for each planned test, in plan order.
 

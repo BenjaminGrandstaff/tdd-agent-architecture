@@ -47,6 +47,13 @@
               "guard"
             ],
             "description": "new_behavior: must fail before the change (red). guard: must already pass, and must keep passing (protects behavior the CR must not break)."
+          },
+          "symbols": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Symbols the test calls that the change adds or changes"
           }
         },
         "required": [
