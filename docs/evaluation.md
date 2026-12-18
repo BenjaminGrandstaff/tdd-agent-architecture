@@ -49,7 +49,7 @@ planned tests pass before any change).
 |---|---|---|---|
 | 1 | Yes: CR, hidden tests, reference, replay, bad edits ([`cases/level-1`](../cases/level-1)) | Pass, with replayed agents | With the planner too: 3 of 3 pass. Test writer and implementer alone: 3 of 3 runs pass, every attempt accepted first time, same fix as the reference each time. About 2,000 input tokens per call, 4 calls per run |
 | 2 | Yes ([`cases/level-2`](../cases/level-2)) | Pass, with replayed agents; pytest set up from nothing | With the planner too: 3 of 3 pass, one green retry. Test writer and implementer alone: 3 of 3 runs pass, every attempt accepted first time, after two fixes to the plan (findings 10 and 11). Test writer about 3,000 input tokens per call, implementer about 12,500 |
-| 3 | Yes ([`cases/level-3`](../cases/level-3)) | Steps 1-3 pass; pytest set up in `scaler/tests/` | First run stopped at a usage limit after 12 of 13 agent steps; graded as it stood, all CPU tests pass, but the `.env` documentation is missing: the implementer may only edit code files |
+| 3 | Yes ([`cases/level-3`](../cases/level-3)) | Pass; pytest set up in `scaler/tests/` | Planner, test writer and implementer: 3 of 3 runs pass, every attempt accepted first time, after letting the implementer edit the same-named `.env` file (finding 16). Test writer about 4,600 input tokens per call, implementer about 11,000, planner about 9,600 |
 | 4-5 | No | No | No |
 
 ## Order of work

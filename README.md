@@ -83,5 +83,10 @@ run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
   data in the repo's real formats (findings 10 and 11).
 - **Test planner: done.** With the planner, test writer and implementer all real, 6 of 6
   runs pass levels 1 and 2. Only the analyst is still hand-written.
-- **Next:** level 3 (the scaler's CPU check: several files, and fakes for Jenkins, libvirt
-  and `/proc`), the first case nothing in the prompts was tuned on.
+- **Level 3: done.** The scaler's CPU check, in code and its `.env` settings file, with
+  tests that fake Jenkins, libvirt and `/proc`: 3 of 3 runs pass, with no prompt tuned
+  on this case. It needed one rule change: the implementer may edit non-code files named
+  like the code (finding 16).
+- **Next:** level 4 (a large, unfamiliar repo), where finding the right files by name
+  will not be enough, so the locator agent is needed; and level 5 (cases that should
+  stop), which needs the analyst agent.

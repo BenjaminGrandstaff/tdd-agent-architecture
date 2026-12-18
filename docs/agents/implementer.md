@@ -16,7 +16,7 @@ Edits to source files.
 
 ## Tools
 
-None. It replies with edits as JSON (`path`, `old`, `new`); code applies them, and allows only source files the test map ties to the test's target. See finding 7 in [findings](../findings.md).
+None. It replies with edits as JSON (`path`, `old`, `new`); code applies them, and allows only files named after the code the test covers: source files, and non-code files with the same name such as `win-agent-scaler.env` (finding 16). See finding 7 in [findings](../findings.md).
 
 ## Rules in its prompt
 

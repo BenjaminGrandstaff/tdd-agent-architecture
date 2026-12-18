@@ -1,5 +1,7 @@
 """Steps 1-3: intake, repo map and baseline. No model involved."""
+import hashlib
 import json
+import os
 import re
 import subprocess
 import xml.etree.ElementTree as ET
@@ -91,6 +93,26 @@ def bootstrap_pytest(run, root, files, scripts):
     return [f"{test_dir}/conftest.py", f"{test_dir}/test_setup.py"], test_dir
 
 
+CACHE = Path(os.environ.get("TDD_REPO_CACHE", Path.home() / ".cache" / "tdd-pipeline" / "repos"))
+
+
+def mirror(url, commit):
+    """A local mirror of the case's repo: cloned once, refreshed when the network allows,
+    so runs work offline and give the same start every time."""
+    path = CACHE / (hashlib.sha1(url.encode()).hexdigest()[:12] + ".git")
+    def has_commit():
+        return subprocess.run(["git", "-C", str(path), "cat-file", "-e", f"{commit}^{{commit}}"],
+                              capture_output=True).returncode == 0
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "clone", "-q", "--mirror", url, str(path)], check=True)
+    elif not has_commit():
+        subprocess.run(["git", "-C", str(path), "fetch", "-q", "--prune"], check=False)
+    if not has_commit():
+        raise StepError(f"commit {commit} is not in {url}, or the repo cannot be reached")
+    return path
+
+
 def intake(run, case_dir):
     """Step 1: the CR and a working copy at the case's commit."""
     case_dir = Path(case_dir).resolve()
@@ -98,7 +120,8 @@ def intake(run, case_dir):
     body = (case_dir / "cr.md").read_text()
     title = body.splitlines()[0].lstrip("# ").strip()
     if not run.work.exists():
-        subprocess.run(["git", "clone", "-q", case["repo"], str(run.work)], check=True)
+        subprocess.run(["git", "clone", "-q", str(mirror(case["repo"], case["commit"])),
+                        str(run.work)], check=True)
     run.git("checkout", "-q", "-B", f"tdd/{case['id']}", case["commit"])
     run.git("config", "user.name", "tdd-pipeline")
     run.git("config", "user.email", "tdd-pipeline@localhost")

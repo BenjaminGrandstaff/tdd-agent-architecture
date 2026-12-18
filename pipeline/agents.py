@@ -93,9 +93,12 @@ def signatures(run, test):
 
 
 def surface(run, test):
-    """Source files the implementer may edit: those the test file covers, by name."""
+    """Files the implementer may edit: those the test file covers, by name. That includes
+    non-code files with the same name, such as win-agent-scaler.env beside
+    win-agent-scaler.py, since a change often has to document a setting there."""
     repo = run.read("02-repo-map.json")
-    return sorted(f for f in repo["source_files"] if repo_covers(f, test["file"]))
+    return sorted(f for f in repo["files"]
+                  if repo_covers(f, test["file"]) and not checks.is_test_file(run, f))
 
 
 def style_examples(run, test):
