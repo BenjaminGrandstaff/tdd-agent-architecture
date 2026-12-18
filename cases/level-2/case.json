@@ -1,0 +1,14 @@
+{
+  "id": "level-2",
+  "level": 2,
+  "title": "One feature, no unit tests yet: a list command",
+  "repo": "https://github.com/BenjaminGrandstaff/k3s-jenkins.git",
+  "commit": "3152b5880e9f4626537e2dec253af523271284fe",
+  "subdir": "",
+  "image": "tdd-python",
+  "expected_outcome": "implemented",
+  "hidden_tests": {
+    "files": ["hidden/test_hidden.py"],
+    "command": "SCRIPT=/work/jenkins-job python -m pytest -q -p no:cacheprovider /case/hidden/test_hidden.py"
+  }
+}

@@ -1,0 +1,15 @@
+diff --git a/tests/unit/test_jenkins_job.py b/tests/unit/test_jenkins_job.py
+index 095fc08..63c8964 100644
+--- a/tests/unit/test_jenkins_job.py
++++ b/tests/unit/test_jenkins_job.py
+@@ -31,3 +31,10 @@ def test_list_prints_jobs_sorted(jj, tmp_path, monkeypatch, capsys):
+         ["alpha", "rust", "git@example.com:me/alpha.git"],
+         ["zeta", "python", "https://example.com/zeta.git"],
+     ]
++
++
++def test_list_lines_up_columns(jj, tmp_path, monkeypatch, capsys):
++    write_job(tmp_path, "a", "rust", "https://example.com/a.git")
++    write_job(tmp_path, "a-much-longer-name", "cpp-cmake", "https://example.com/b.git")
++    lines = run(jj, monkeypatch, capsys, "list").splitlines()
++    assert len({line.index("https://") for line in lines}) == 1

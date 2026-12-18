@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from . import checks, grade, llm, repo, replay
+from .repo import covers as repo_covers
 from .core import StepError, trim
 
 MAX_ATTEMPTS = 3
@@ -24,8 +25,9 @@ EDITS_SCHEMA = {
 
 TEST_WRITER = """You are the test writer in a test-driven development pipeline.
 You write exactly one planned test into an existing test file, following that file's style.
-The test must fail today for the planned reason: on its assertion, or because a symbol it
-calls does not exist yet. It must not fail for a syntax, include or setup error.
+If the test file does not exist yet, create it, using the test setup you are shown.
+The test must fail today for the planned reason: on its assertion, or because a symbol or
+command it uses does not exist yet. It must not fail for a syntax, include or setup error.
 Write only the planned test. Do not change anything else in the file, and never change
 source code. You cannot run anything; the pipeline builds and runs your test and tells you
 if it is rejected. Reply with edits: each replaces an exact piece of text that occurs once
@@ -45,8 +47,11 @@ class EditError(StepError):
 
 
 def file_block(run, path):
-    text = (run.work / run.read("00-run.json")["subdir"] / path).read_text()
-    return f"--- {path} ---\n{text}--- end of {path} ---\n"
+    full = run.work / run.read("00-run.json")["subdir"] / path
+    if not full.exists():
+        return (f"--- {path} ---\n(new file: it does not exist yet. Create it with one edit whose "
+                f"old text is empty and whose new text is the whole file.)\n--- end of {path} ---\n")
+    return f"--- {path} ---\n{full.read_text()}--- end of {path} ---\n"
 
 
 def apply_edits(run, edits, allowed):
@@ -55,6 +60,12 @@ def apply_edits(run, edits, allowed):
         if e["path"] not in allowed:
             raise EditError(f"you may only edit {', '.join(sorted(allowed))}, not {e['path']}")
         path = root / e["path"]
+        if not path.exists():
+            if e["old"]:
+                raise EditError(f"{e['path']} does not exist; to create it, give empty old text")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(e["new"])
+            continue
         text = path.read_text()
         count = text.count(e["old"]) if e["old"] else 0
         if count != 1:
@@ -72,22 +83,38 @@ def feedback(run, name, reason):
     return f"Your previous attempt was rejected: {reason}\n" + (f"Output:\n{trim(out, 3000)}\n" if out else "")
 
 
-def signatures(run, names):
+def signatures(run, test):
+    """Signatures of the planned symbols, and of everything in the files the test covers."""
     syms = run.read("02-repo-map.json")["symbols"]
-    lines = sorted({f"{s['signature']}    // {s['file']}:{s['line']}" for s in syms if s["name"] in names})
-    return "\n".join(lines) or "(none found: the symbol is new)"
+    files = set(surface(run, test))
+    keep = [s for s in syms if s["name"] in test.get("symbols", []) or s["file"] in files]
+    lines = [f"{s['file']}:{s['line']}: {s['signature']}" for s in keep]
+    return "\n".join(dict.fromkeys(lines)) or "(none found: the symbols are new)"
 
 
 def surface(run, test):
-    """Source files the implementer may edit: those the test map ties to the test's target."""
-    target = checks.target_for(run, test["file"])
-    return sorted(m["source"] for m in run.read("02-repo-map.json")["test_map"] if target in m["tests"])
+    """Source files the implementer may edit: those the test file covers, by name."""
+    repo = run.read("02-repo-map.json")
+    return sorted(f for f in repo["source_files"] if repo_covers(f, test["file"]))
+
+
+def style_examples(run, test):
+    """The planned test file if it exists; otherwise the other files in its folder."""
+    repo = run.read("02-repo-map.json")
+    root = run.work / repo["subdir"]
+    if (root / test["file"]).exists():
+        return file_block(run, test["file"])
+    folder = str(Path(test["file"]).parent)
+    others = [f for f in repo["files"] if str(Path(f).parent) == folder and f.endswith(".py")]
+    return ("Other files in the test folder: the test setup, and examples of the style\n"
+            + "".join(file_block(run, f) for f in others) + "\nThe file to write the test in\n"
+            + file_block(run, test["file"]))
 
 
 def write_test(run, test, retry):
     packet = (f"Planned test\n{json.dumps(test, indent=2)}\n\n"
-              f"Signatures of the code under test\n{signatures(run, test.get('symbols', []))}\n\n"
-              f"The test file, which is also your style example\n{file_block(run, test['file'])}\n"
+              f"Signatures in the code under test\n{signatures(run, test)}\n\n"
+              f"{style_examples(run, test)}\n"
               + (f"\n{retry}" if retry else ""))
     reply = llm.call(run, "test-writer", TEST_WRITER, packet, EDITS_SCHEMA, test["id"])
     apply_edits(run, reply["edits"], {test["file"]})

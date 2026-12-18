@@ -1,0 +1,11 @@
+{
+  "criteria": [
+    {"id": "AC1", "given": "job files in jobs/", "when": "./jenkins-job list runs", "then": "it prints one line per job file, sorted by job name, each with the job's name, template and repo"},
+    {"id": "AC2", "given": "jobs with names of different lengths", "when": "./jenkins-job list runs", "then": "the columns line up, as in ./jenkins-job templates"},
+    {"id": "AC3", "given": "no job files", "when": "./jenkins-job list runs", "then": "it prints nothing and exits successfully"},
+    {"id": "AC4", "given": "the existing commands", "when": "./jenkins-job templates runs", "then": "it works as before"}
+  ],
+  "assumptions": ["list reads the job files only; it does not check that their templates exist or contact Jenkins."],
+  "open_questions": [],
+  "too_broad": false
+}

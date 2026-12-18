@@ -1,0 +1,15 @@
+diff --git a/tests/unit/test_jenkins_job.py b/tests/unit/test_jenkins_job.py
+index 05e860f..2423221 100644
+--- a/tests/unit/test_jenkins_job.py
++++ b/tests/unit/test_jenkins_job.py
+@@ -42,3 +42,10 @@ def test_list_lines_up_columns(jj, tmp_path, monkeypatch, capsys):
+ 
+ def test_list_with_no_jobs_prints_nothing(jj, monkeypatch, capsys):
+     assert run(jj, monkeypatch, capsys, "list") == ""
++
++
++def test_templates_lists_each_template(load_script, monkeypatch, capsys):
++    module = load_script("jenkins-job")
++    out = run(module, monkeypatch, capsys, "templates")
++    names = sorted(p.stem for p in (module.ROOT / "templates").glob("*.toml"))
++    assert [line.split()[0] for line in out.splitlines()] == names

@@ -10,7 +10,7 @@ jobs:
           python-version: "3.12"
       - run: pip install jsonschema
       - run: python validate.py
-  level-1:
+  levels:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,5 +19,6 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get install -y -qq universal-ctags
       - run: podman build -t tdd-cpp images/cpp
+      - run: podman build -t tdd-python images/python
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -v tests

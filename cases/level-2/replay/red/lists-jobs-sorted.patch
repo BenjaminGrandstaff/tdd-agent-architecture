@@ -1,0 +1,39 @@
+diff --git a/tests/unit/test_jenkins_job.py b/tests/unit/test_jenkins_job.py
+new file mode 100644
+index 0000000..095fc08
+--- /dev/null
++++ b/tests/unit/test_jenkins_job.py
+@@ -0,0 +1,33 @@
++"""Tests for jenkins-job."""
++import sys
++
++import pytest
++
++
++@pytest.fixture
++def jj(load_script, tmp_path, monkeypatch):
++    """jenkins-job, reading jobs/ from a temporary folder."""
++    module = load_script("jenkins-job")
++    monkeypatch.setattr(module, "ROOT", tmp_path)
++    (tmp_path / "jobs").mkdir()
++    return module
++
++
++def run(module, monkeypatch, capsys, *args):
++    monkeypatch.setattr(sys, "argv", ["jenkins-job", *args])
++    module.main()
++    return capsys.readouterr().out
++
++
++def write_job(root, name, template, repo):
++    (root / "jobs" / f"{name}.toml").write_text(f'template = "{template}"\nrepo = "{repo}"\n')
++
++
++def test_list_prints_jobs_sorted(jj, tmp_path, monkeypatch, capsys):
++    write_job(tmp_path, "zeta", "python", "https://example.com/zeta.git")
++    write_job(tmp_path, "alpha", "rust", "git@example.com:me/alpha.git")
++    out = run(jj, monkeypatch, capsys, "list")
++    assert [line.split() for line in out.splitlines()] == [
++        ["alpha", "rust", "git@example.com:me/alpha.git"],
++        ["zeta", "python", "https://example.com/zeta.git"],
++    ]

@@ -143,6 +143,33 @@
     "subdir": {
       "type": "string",
       "description": "Folder of the repo the run works in; paths are relative to it"
+    },
+    "framework": {
+      "type": "string",
+      "enum": [
+        "ctest",
+        "pytest"
+      ]
+    },
+    "test_dir": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Folder new test files go in (pytest)"
+    },
+    "bootstrap": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Test setup files the pipeline added because the repo had no tests"
+    },
+    "source_files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [
@@ -151,6 +178,8 @@
     "files",
     "symbols",
     "test_map",
-    "test_targets"
+    "test_targets",
+    "framework",
+    "source_files"
   ]
 }

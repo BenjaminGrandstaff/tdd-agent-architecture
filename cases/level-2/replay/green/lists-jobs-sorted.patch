@@ -1,0 +1,33 @@
+diff --git a/jenkins-job b/jenkins-job
+index d5cdaff..15ac5f0 100755
+--- a/jenkins-job
++++ b/jenkins-job
+@@ -2,6 +2,7 @@
+ """Add Jenkins jobs from build templates.
+ 
+   ./jenkins-job templates                       list the templates
++  ./jenkins-job list                            list the jobs, with their templates and repos
+   ./jenkins-job add NAME -t TEMPLATE -r URL     write jobs/NAME.toml and add it to Jenkins
+   ./jenkins-job apply NAME... | --all           send edited job files to Jenkins
+   ./jenkins-job render NAME                     print the pipeline without sending it
+@@ -416,6 +417,7 @@ def main():
+     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+     sub = parser.add_subparsers(dest="command", required=True)
+     sub.add_parser("templates", help="list the templates")
++    sub.add_parser("list", help="list the jobs, with their templates and repos")
+     p_add = sub.add_parser("add", help="create a job from a template")
+     p_add.add_argument("name")
+     p_add.add_argument("-t", "--template", required=True)
+@@ -446,6 +448,12 @@ def main():
+     if args.command == "templates":
+         for path in sorted((ROOT / "templates").glob("*.toml")):
+             print(f"{path.stem:14} {load(path).get('description', '')}")
++    elif args.command == "list":
++        jobs = sorted((ROOT / "jobs").glob("*.toml"))
++        width = max((len(p.stem) for p in jobs), default=0)
++        for path in jobs:
++            job = load(path)
++            print(f"{path.stem:{width}}  {job.get('template', ''):14} {job.get('repo', '')}")
+     elif args.command == "add":
+         add(args)
+     elif args.command == "login":

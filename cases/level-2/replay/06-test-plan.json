@@ -1,0 +1,59 @@
+{
+  "tests": [
+    {
+      "id": "lists-jobs-sorted",
+      "criterion": "AC1",
+      "kind": "new_behavior",
+      "file": "tests/unit/test_jenkins_job.py",
+      "name": "list prints each job's name, template and repo, sorted by name",
+      "asserts": "with job files zeta (python, https://example.com/zeta.git) and alpha (rust, git@example.com:me/alpha.git) in a temporary jobs/ folder, `list` prints two lines whose words are [alpha, rust, git@example.com:me/alpha.git] then [zeta, python, https://example.com/zeta.git]",
+      "fails_today_because": "there is no list command, so argparse rejects it",
+      "expected_failure_kind": "missing_symbol",
+      "symbols": [
+        "list"
+      ],
+      "inputs": "Two job files, jobs/NAME.toml in TOML, as the script's resolve() and load() read them, for example jobs/zeta.toml containing: template = \"python\" and repo = \"https://example.com/zeta.git\". The script finds jobs/ under its ROOT constant, so point ROOT at a temporary folder. The second is jobs/alpha.toml with template = \"rust\" and repo = \"git@example.com:me/alpha.git\"."
+    },
+    {
+      "id": "columns-line-up",
+      "criterion": "AC2",
+      "kind": "new_behavior",
+      "file": "tests/unit/test_jenkins_job.py",
+      "name": "list lines up its columns",
+      "asserts": "with jobs named a and an-even-longer-name-of-30-char (longer than any fixed column width a shortcut might use), the repo column starts at the same position on both lines",
+      "fails_today_because": "there is no list command",
+      "expected_failure_kind": "missing_symbol",
+      "symbols": [
+        "list"
+      ],
+      "inputs": "Job files jobs/a.toml and jobs/an-even-longer-name-of-30-char.toml, each with template and repo set. jobs/NAME.toml in TOML, as the script's resolve() and load() read them, for example jobs/zeta.toml containing: template = \"python\" and repo = \"https://example.com/zeta.git\". The script finds jobs/ under its ROOT constant, so point ROOT at a temporary folder."
+    },
+    {
+      "id": "no-jobs-prints-nothing",
+      "criterion": "AC3",
+      "kind": "new_behavior",
+      "file": "tests/unit/test_jenkins_job.py",
+      "name": "list with no job files prints nothing",
+      "asserts": "with an empty jobs/ folder, `list` prints nothing and does not exit with an error",
+      "fails_today_because": "there is no list command",
+      "expected_failure_kind": "missing_symbol",
+      "symbols": [
+        "list"
+      ],
+      "inputs": "An empty jobs/ folder under a temporary ROOT."
+    },
+    {
+      "id": "templates-unchanged",
+      "criterion": "AC4",
+      "kind": "guard",
+      "file": "tests/unit/test_jenkins_job.py",
+      "name": "templates still lists the templates",
+      "asserts": "`templates` prints a line starting with each template's name from the repo's templates/ folder",
+      "fails_today_because": "it passes today; protects the existing templates command",
+      "symbols": [
+        "templates"
+      ],
+      "inputs": "The repo's real templates/ folder (the script's own ROOT)."
+    }
+  ]
+}

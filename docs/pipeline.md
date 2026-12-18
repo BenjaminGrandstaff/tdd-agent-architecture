@@ -48,7 +48,14 @@ re-run from any step.
     location.
   - Test map: which test files cover which source files, from naming conventions, and
     from coverage data where the language supports it.
-- **Fails if:** no test command can be found. The run stops and asks for one.
+- **No tests yet:** a Python repo with no tests gets a minimal pytest setup, committed on
+  its own as `test: add a pytest setup (bootstrap)`: a `conftest.py` whose `load_script`
+  fixture imports scripts (with or without `.py`), and one smoke test per script, so the
+  baseline has something to run. It goes in `tests/`, or `tests/unit/` if `tests/`
+  already holds other files. Done so far: C++ with CMake and CTest, and Python with
+  pytest (found from `.py` files and Python shebang lines).
+- **Fails if:** no test command can be found and none can be set up. The run stops and
+  asks for one.
 
 ### 3. Baseline (code)
 - Builds and runs the full test suite, records the results and timing.

@@ -53,6 +53,7 @@ Needs Python 3.12+ and podman. Every build and test runs in a container with no 
 
 ```sh
 podman build -t tdd-cpp images/cpp
+podman build -t tdd-python images/python
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/python -m pipeline replay --run runs/l1 --case cases/level-1   # whole case, agents replayed
 .venv/bin/python -m pipeline run --run runs/l1a --case cases/level-1     # test writer and implementer are real agents
@@ -76,4 +77,9 @@ run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
   attempt accepted first time, with the same fix as the reference. Tests drive the retry
   loop with a scripted model: rejected edits, a test sent back to the test writer, and
   giving up after 3 attempts.
-- **Next:** level 2 (`jenkins-job list` in k3s-jenkins, a repo with no unit tests yet).
+- **Level 2: done.** The pipeline sets up pytest in a repo with no unit tests, and the
+  agents add `jenkins-job list`: 3 of 3 runs pass. Getting there took two changes to the
+  test plan, found by the hidden tests: inputs that rule out shortcuts, and exact input
+  data in the repo's real formats (findings 10 and 11).
+- **Next:** the test planner as a real agent, since levels 1 and 2 show the plan decides
+  the result; then level 3.

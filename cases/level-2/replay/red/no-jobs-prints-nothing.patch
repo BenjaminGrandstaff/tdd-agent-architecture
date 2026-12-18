@@ -1,0 +1,12 @@
+diff --git a/tests/unit/test_jenkins_job.py b/tests/unit/test_jenkins_job.py
+index 63c8964..05e860f 100644
+--- a/tests/unit/test_jenkins_job.py
++++ b/tests/unit/test_jenkins_job.py
+@@ -38,3 +38,7 @@ def test_list_lines_up_columns(jj, tmp_path, monkeypatch, capsys):
+     write_job(tmp_path, "a-much-longer-name", "cpp-cmake", "https://example.com/b.git")
+     lines = run(jj, monkeypatch, capsys, "list").splitlines()
+     assert len({line.index("https://") for line in lines}) == 1
++
++
++def test_list_with_no_jobs_prints_nothing(jj, monkeypatch, capsys):
++    assert run(jj, monkeypatch, capsys, "list") == ""

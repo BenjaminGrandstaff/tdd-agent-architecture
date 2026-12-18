@@ -2,20 +2,93 @@
 import json
 import re
 import subprocess
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from .core import StepError, sandbox, trim
 
 BUILD_DIR = ".tdd-build"
 
-# Build systems, in order of preference. {id} in test_one is a test target's id.
-BUILD_SYSTEMS = [
-    {"marker": "CMakeLists.txt", "languages": ["C++"], "image": "tdd-cpp",
-     "commands": {
-         "build": f"cmake -S . -B {BUILD_DIR} -G Ninja >/dev/null && cmake --build {BUILD_DIR}",
-         "test": f"ctest --test-dir {BUILD_DIR} --output-on-failure",
-         "test_one": f"ctest --test-dir {BUILD_DIR} --output-on-failure -R '^{{id}}$'"}},
-]
+JUNIT = f"{BUILD_DIR}/junit.xml"
+PYTEST = (f"python -m pytest -q -p no:cacheprovider --continue-on-collection-errors --junitxml={JUNIT} "
+          "-o junit_family=xunit1 -o junit_logging=all")
+C_SOURCES = (".cpp", ".cc", ".c", ".h", ".hpp")
+
+
+def is_python_script(root, path):
+    if path.endswith(".py"):
+        return True
+    if "." in Path(path).name:
+        return False
+    try:
+        with open(root / path, "rb") as f:
+            first = f.readline(200)
+    except (IsADirectoryError, FileNotFoundError):
+        return False
+    return first.startswith(b"#!") and b"python" in first
+
+
+def detect(root, files):
+    """The build system and test setup, from the files. None if there is no language we know."""
+    if (root / "CMakeLists.txt").exists():
+        return {"languages": ["C++"], "framework": "ctest",
+                "commands": {
+                    "build": f"cmake -S . -B {BUILD_DIR} -G Ninja >/dev/null && cmake --build {BUILD_DIR}",
+                    "test": f"ctest --test-dir {BUILD_DIR} --output-on-failure",
+                    "test_one": f"ctest --test-dir {BUILD_DIR} --output-on-failure -R '^{{id}}$'"},
+                "sources": [f for f in files if f.endswith(C_SOURCES)]}
+    python = [f for f in files if is_python_script(root, f)]
+    if python:
+        tests = [f for f in python if Path(f).name.startswith("test_") or Path(f).stem.endswith("_test")]
+        test_dir = str(Path(tests[0]).parent) if tests else None
+        return {"languages": ["Python"], "framework": "pytest", "test_dir": test_dir,
+                "commands": {"test": f"{PYTEST} {test_dir or 'tests'}", "test_one": f"{PYTEST} {{id}}"},
+                "sources": [f for f in python if f not in tests and Path(f).name != "conftest.py"]}
+    return None
+
+
+CONFTEST = '''"""Test setup added by the TDD pipeline: imports the repo's Python scripts as modules,
+including scripts without a .py extension."""
+import importlib.machinery
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+REPO = Path(__file__).resolve().parents[{depth}]
+
+
+@pytest.fixture
+def load_script():
+    """load_script("name") imports the script at the repo root as a fresh module.
+    Its __name__ is not "__main__", so its main block does not run."""
+    def load(name):
+        loader = importlib.machinery.SourceFileLoader(
+            name.removesuffix(".py").replace("-", "_"), str(REPO / name))
+        module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+        loader.exec_module(module)
+        return module
+    return load
+'''
+
+
+def bootstrap_pytest(run, root, files, scripts):
+    """A repo with Python and no tests gets a minimal pytest setup, committed on its own:
+    a conftest that can import the scripts, and one smoke test per script."""
+    test_dir = "tests" if not (root / "tests").exists() else "tests/unit"
+    if any(f.startswith(test_dir + "/") for f in files):
+        raise StepError(f"{test_dir}/ already has files; a person needs to say where tests go", code=2)
+    d = root / test_dir
+    d.mkdir(parents=True)
+    (d / "conftest.py").write_text(CONFTEST.replace("{depth}", str(len(Path(test_dir).parts))))
+    smoke = ['"""Smoke tests added by the TDD pipeline: each script imports cleanly."""\n']
+    for script in scripts:
+        name = re.sub(r"\W", "_", script.removesuffix(".py"))
+        smoke.append(f"\n\ndef test_{name}_loads(load_script):\n    assert load_script(\"{script}\")\n")
+    (d / "test_setup.py").write_text("".join(smoke))
+    run.git("add", "-A")
+    run.git("commit", "-q", "-m", "test: add a pytest setup (bootstrap)")
+    return [f"{test_dir}/conftest.py", f"{test_dir}/test_setup.py"], test_dir
 
 
 def intake(run, case_dir):
@@ -30,7 +103,7 @@ def intake(run, case_dir):
     run.git("config", "user.name", "tdd-pipeline")
     run.git("config", "user.email", "tdd-pipeline@localhost")
     with open(run.work / ".git" / "info" / "exclude", "a") as f:
-        f.write(f"\n{BUILD_DIR}/\n")
+        f.write(f"\n{BUILD_DIR}/\n__pycache__/\n.pytest_cache/\n")
     run.write("00-run.json", {"case_dir": str(case_dir), "subdir": case.get("subdir", ""),
                               "image": case["image"]})
     cr = {"id": case["id"], "title": title, "body": body, "links": [],
@@ -55,48 +128,73 @@ def cmake_test_targets(root):
 
 
 def symbols(root, files):
-    out = subprocess.run(["ctags", "--output-format=json", "--fields=+nS", "--kinds-C++=+p",
-                          "-f", "-", *files], cwd=root, capture_output=True, text=True).stdout
-    kinds = {"function": "function", "prototype": "function", "method": "method",
-             "class": "type", "struct": "type", "typedef": "type", "namespace": "module"}
+    kinds = {"function": "function", "prototype": "function", "method": "method", "member": "method",
+             "class": "type", "struct": "type", "typedef": "type", "namespace": "module",
+             "variable": "constant"}
     result = []
-    for line in out.splitlines():
-        tag = json.loads(line)
-        if tag.get("kind") not in kinds or tag["name"].startswith("__anon"):
+    for group, extra in ((([f for f in files if "." in Path(f).name]), []),
+                         (([f for f in files if "." not in Path(f).name]), ["--language-force=Python"])):
+        if not group:
             continue
-        result.append({"name": tag["name"], "kind": kinds[tag["kind"]],
-                       "signature": (tag.get("typeref", "").removeprefix("typename:") + " "
-                                     + tag["name"] + tag.get("signature", "")).strip(),
-                       "file": tag["path"], "line": tag["line"]})
+        out = subprocess.run(["ctags", "--output-format=json", "--fields=+nSZ", "--kinds-C++=+p",
+                              *extra, "-f", "-", *group], cwd=root, capture_output=True, text=True).stdout
+        for line in out.splitlines():
+            tag = json.loads(line)
+            if tag.get("kind") not in kinds or tag["name"].startswith("__anon"):
+                continue
+            if tag["kind"] == "variable" and (tag.get("scope") or not tag["name"].isupper()):
+                continue                       # module-level CONSTANTS only
+            result.append({"name": tag["name"], "kind": kinds[tag["kind"]],
+                           "signature": (tag.get("typeref", "").removeprefix("typename:") + " "
+                                         + tag["name"] + tag.get("signature", "")).strip(),
+                           "file": tag["path"], "line": tag["line"]})
     return sorted(result, key=lambda s: (s["file"], s["line"], s["name"]))
 
 
+def test_stem(path):
+    stem = Path(path).stem
+    return stem.removeprefix("test_").removesuffix("_test")
+
+
+def covers(source, test_file):
+    """Naming rule: test_jenkins_job.py and greeting_test.cpp cover jenkins-job and greeting.cpp."""
+    return Path(source).name.split(".")[0].replace("-", "_") == test_stem(test_file)
+
+
 def repo_map(run):
-    """Step 2: commands, files, symbols and which tests cover which files."""
+    """Step 2: commands, files, symbols and which tests cover which files. A Python repo
+    with no tests first gets a minimal pytest setup."""
     settings = run.read("00-run.json")
     root = run.work / settings["subdir"]
-    system = next((b for b in BUILD_SYSTEMS if (root / b["marker"]).exists()), None)
+
+    def tracked():
+        return sorted(subprocess.run(["git", "ls-files"], cwd=root, capture_output=True,
+                                     text=True, check=True).stdout.split())
+    files = tracked()
+    system = detect(root, files)
     if system is None:
-        raise StepError("no supported build system found, so no test command; "
+        raise StepError("no supported language or build system found, so no test command; "
                         "a person needs to give one", code=2)
-    files = sorted(subprocess.run(["git", "ls-files"], cwd=root, capture_output=True,
-                                  text=True, check=True).stdout.split())
-    targets = cmake_test_targets(root)
-    test_files = {f for t in targets for f in t["files"]}
-    source_files = [f for f in files if f.endswith((".cpp", ".cc", ".c", ".h", ".hpp"))]
+    bootstrap = []
+    if system["framework"] == "pytest" and system["test_dir"] is None:
+        bootstrap, test_dir = bootstrap_pytest(run, root, files, system["sources"])
+        files = tracked()
+        system = detect(root, files)
+    if system["framework"] == "ctest":
+        targets = cmake_test_targets(root)
+    else:
+        targets = [{"id": f, "files": [f]} for f in files
+                   if f.startswith(system["test_dir"] + "/") and Path(f).name.startswith("test_")]
     test_map = []
-    for src in source_files:
-        if src in test_files:
-            continue
-        stem = Path(src).stem
-        covering = sorted(t["id"] for t in targets
-                          if any(Path(f).stem in (f"{stem}_test", f"test_{stem}") for f in t["files"]))
+    for src in system["sources"]:
+        covering = sorted(t["id"] for t in targets if any(covers(src, f) for f in t["files"]))
         if covering:
             test_map.append({"source": src, "tests": covering, "from": "naming"})
     repo = {"subdir": settings["subdir"], "languages": system["languages"],
-            "commands": system["commands"], "files": files,
-            "symbols": symbols(root, source_files), "test_map": test_map,
-            "test_targets": targets}
+            "framework": system["framework"], "commands": system["commands"],
+            "test_dir": system.get("test_dir"), "bootstrap": bootstrap, "files": files,
+            "source_files": system["sources"], "symbols": symbols(root, system["sources"]),
+            "test_map": test_map, "test_targets": targets}
     run.write("02-repo-map.json", repo, "repo-map")
     return repo
 
@@ -112,9 +210,43 @@ def parse_ctest(output):
     return tests
 
 
+def parse_junit(path, root):
+    """pytest's JUnit report, as one result per test file (the unit the checks work in)."""
+    if not path.exists():
+        return []
+    by_file = {}
+    for case in ET.parse(path).getroot().iter("testcase"):
+        file = case.get("file") or (case.get("classname") or case.get("name", "")).replace(".", "/") + ".py"
+        entry = by_file.setdefault(file, {"id": file, "outcome": "passed"})
+        problem = case.find("failure")
+        if problem is None:
+            problem = case.find("error")
+        if problem is None or entry["outcome"] != "passed":
+            continue
+        text = " ".join(filter(None, [problem.get("message", ""), problem.text or "",
+                                       *(e.text or "" for e in case.iter("system-err"))]))
+        if problem.tag == "error" and "collection" not in problem.get("message", ""):
+            kind = "fixture"
+        elif re.search(r"\b(SyntaxError|IndentationError)\b", text):
+            kind = "syntax"
+        elif re.search(r"\b(ImportError|ModuleNotFoundError)\b", text):
+            kind = "import"
+        elif problem.tag == "error":
+            kind = "other"
+        elif re.search(r"\bAssertionError\b|^assert ", text, re.M):
+            kind = "assertion"
+        else:
+            kind = "other"
+        entry.update(outcome="error" if problem.tag == "error" else "failed",
+                     failure_kind=kind, output=trim(text, 1500))
+    return sorted(by_file.values(), key=lambda t: t["id"])
+
+
 def build(run):
-    """Build in the sandbox. Returns (ok, output)."""
+    """Build in the sandbox. Returns (ok, output). Languages with no build step always pass."""
     repo, image = run.read("02-repo-map.json"), run.read("00-run.json")["image"]
+    if not repo["commands"].get("build"):
+        return True, ""
     code, out = sandbox(run, repo["commands"]["build"], image)
     return code == 0, out
 
@@ -123,8 +255,11 @@ def run_tests(run, target=None):
     repo, image = run.read("02-repo-map.json"), run.read("00-run.json")["image"]
     command = (repo["commands"]["test_one"].replace("{id}", target) if target
                else repo["commands"]["test"])
+    root = run.work / repo["subdir"]
+    (root / JUNIT).unlink(missing_ok=True)
     code, out = sandbox(run, command, image)
-    return {"command": command, "exit_code": code, "tests": parse_ctest(out), "output": out}
+    tests = parse_junit(root / JUNIT, root) if repo["framework"] == "pytest" else parse_ctest(out)
+    return {"command": command, "exit_code": code, "tests": tests, "output": out}
 
 
 def baseline(run):

@@ -54,6 +54,10 @@
               "type": "string"
             },
             "description": "Symbols the test calls that the change adds or changes"
+          },
+          "inputs": {
+            "type": "string",
+            "description": "The exact data the test sets up, in the repo's real formats and paths (for example a file's name and content). Taken from the code, never guessed: the test writer builds exactly this."
           }
         },
         "required": [

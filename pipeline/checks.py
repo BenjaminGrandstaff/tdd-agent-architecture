@@ -1,5 +1,6 @@
 """Steps 7 and 8: the code that judges a red test and a green fix. No model involved."""
 import re
+from pathlib import Path
 
 from .core import StepError, trim
 from .repo import build, run_tests
@@ -19,9 +20,17 @@ def planned_test(run, test_id):
 def target_for(run, path):
     repo = run.read("02-repo-map.json")
     target = next((t["id"] for t in repo["test_targets"] if path in t["files"]), None)
+    if target is None and repo["framework"] == "pytest" and is_new_test_file(repo, path):
+        target = path                       # pytest runs a new test file as its own target
     if target is None:
-        raise StepError(f"no test target builds {path}; the plan must use an existing test file")
+        raise StepError(f"no test target runs {path}; the plan must use a test file")
     return target
+
+
+def is_new_test_file(repo, path):
+    p = Path(path)
+    return (repo.get("test_dir") is not None and str(p.parent) == repo["test_dir"]
+            and p.name.startswith("test_") and p.suffix == ".py")
 
 
 def error_files(run, errors):
@@ -57,8 +66,12 @@ def changed_files(run):
     return [p.removeprefix(prefix + "/") if prefix else p for p in paths]
 
 
-def test_files(run):
-    return {f for t in run.read("02-repo-map.json")["test_targets"] for f in t["files"]}
+def is_test_file(run, path):
+    """Test files: those test targets are built from, and anything in the test folder."""
+    repo = run.read("02-repo-map.json")
+    if any(path in t["files"] for t in repo["test_targets"]) or path in repo.get("bootstrap", []):
+        return True
+    return repo.get("test_dir") is not None and path.startswith(repo["test_dir"] + "/")
 
 
 def commit(run, message):
@@ -77,13 +90,26 @@ def record(run, name, test_id, result, build_info, accepted, outcome, reason):
     return data
 
 
+def red_failure(test, result):
+    """Does a failing test fail for the planned reason? Frameworks that report why (pytest)
+    are checked; CTest reports only pass or fail."""
+    kind = result.get("failure_kind")
+    if kind is None or kind == "assertion":
+        return True, "red", "fails as planned" if kind is None else "fails on its assertion as planned"
+    text = result.get("output", "")
+    named = [s for s in test.get("symbols", []) if re.search(rf"\b{re.escape(s)}\b", text)]
+    if kind in ("other", "import") and named:
+        return True, "red", f"fails because {', '.join(named)} does not exist yet, as planned"
+    return False, "red", f"fails for the wrong reason ({kind}), not on an assertion or a planned symbol"
+
+
 def check_red(run, test_id):
     """Step 7's check: a new_behavior test must fail properly; a guard test must pass.
     Only test files may change."""
     test = planned_test(run, test_id)
     name = f"07-red/{test_id}.json"
     changed = changed_files(run)
-    not_tests = [f for f in changed if f not in test_files(run)]
+    not_tests = [f for f in changed if not is_test_file(run, f)]
     if not changed or not_tests:
         reason = ("nothing changed" if not changed
                   else f"the red step may only change test files, but changed {', '.join(not_tests)}")
@@ -119,7 +145,7 @@ def check_red(run, test_id):
         accepted, outcome = True, "already_passing"
         reason = "already passes, so an earlier green step covered it; no green step needed"
     else:
-        accepted, outcome, reason = True, "red", "fails on its assertion as planned"
+        accepted, outcome, reason = red_failure(test, next(t for t in result["tests"] if t["id"] == target))
     record(run, name, test_id, result, {"ok": True}, accepted, outcome, reason)
     if not accepted:
         raise StepError(reason)
@@ -131,7 +157,7 @@ def check_green(run, test_id):
     planned_test(run, test_id)
     name = f"08-green/{test_id}.json"
     changed = changed_files(run)
-    touched_tests = [f for f in changed if f in test_files(run)]
+    touched_tests = [f for f in changed if is_test_file(run, f)]
     if not changed or touched_tests:
         reason = ("nothing changed" if not changed
                   else f"the green step may not change tests, but changed {', '.join(touched_tests)}")
@@ -141,7 +167,7 @@ def check_green(run, test_id):
     if not ok:
         files = error_files(run, GCC_ERROR.findall(out))
         info = {"ok": False, "failure_kind": "other", "error_files": files, "output": trim(out)}
-        in_tests = [f for f in files if f in test_files(run)]
+        in_tests = [f for f in files if is_test_file(run, f)]
         if in_tests:
             # In compiled languages the red check cannot see errors hidden behind the missing
             # symbol. Now the symbol exists, an error in a test file is the test's fault.

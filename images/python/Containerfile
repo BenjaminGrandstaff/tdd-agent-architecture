@@ -1,0 +1,5 @@
+# Test environment for Python cases: Python and pytest.
+FROM docker.io/library/python:3.13-slim
+RUN pip install --no-cache-dir -q pytest
+ENV PYTHONDONTWRITEBYTECODE=1
+WORKDIR /work
