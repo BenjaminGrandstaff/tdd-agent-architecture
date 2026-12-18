@@ -115,6 +115,10 @@
     },
     "test_id": {
       "type": "string"
+    },
+    "output": {
+      "type": "string",
+      "description": "Trimmed output of the test command"
     }
   },
   "required": [

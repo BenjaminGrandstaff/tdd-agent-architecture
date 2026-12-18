@@ -55,10 +55,14 @@ Needs Python 3.12+ and podman. Every build and test runs in a container with no 
 podman build -t tdd-cpp images/cpp
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/python -m pipeline replay --run runs/l1 --case cases/level-1   # whole case, agents replayed
-.venv/bin/python -m pytest tests                                         # checks accept good work, reject bad
+.venv/bin/python -m pipeline run --run runs/l1a --case cases/level-1     # test writer and implementer are real agents
+.venv/bin/python -m pytest tests                                         # checks and retries, no model needed
 ```
 
-`replay` stands in for the agents with hand-written work from `cases/level-1/replay/`, so
+`run` calls the model through `claude -p` (Claude Code, signed in), with no tools and the
+pipeline's own system prompt; `pipeline/llm.py` is the only file that calls a model.
+Token use per call goes to `runs/<run>/usage.jsonl`. Set `TDD_MODEL` or `TDD_EFFORT` to
+change the model or effort. `replay` stands in for the agents with hand-written work from `cases/level-1/replay/`, so
 the code steps are tested before any model is involved. Each step writes its file to the
 run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
 
@@ -68,4 +72,8 @@ run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
   checks run the case end to end with replayed agents, and pass the hidden tests. Tests
   check they reject bad agent work: a syntax error, an unplanned symbol, source edits at
   red, test edits at green, and a fix that breaks existing behavior.
-- **Next:** the first agents (test writer and implementer) on level 1, then level 2.
+- **Level 1, agents: done.** The test writer and implementer pass 3 of 3 runs, each
+  attempt accepted first time, with the same fix as the reference. Tests drive the retry
+  loop with a scripted model: rejected edits, a test sent back to the test writer, and
+  giving up after 3 attempts.
+- **Next:** level 2 (`jenkins-job list` in k3s-jenkins, a repo with no unit tests yet).

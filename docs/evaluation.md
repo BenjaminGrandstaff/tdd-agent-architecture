@@ -47,7 +47,7 @@ planned tests pass before any change).
 
 | Level | Case written | Deterministic steps | Agents |
 |---|---|---|---|
-| 1 | Yes: CR, hidden tests, reference, replay, bad edits ([`cases/level-1`](../cases/level-1)) | Pass, with replayed agents | Not started |
+| 1 | Yes: CR, hidden tests, reference, replay, bad edits ([`cases/level-1`](../cases/level-1)) | Pass, with replayed agents | Test writer and implementer: 3 of 3 runs pass, every attempt accepted first time, same fix as the reference each time. About 2,000 input tokens per call, 4 calls per run |
 | 2-5 | No | No | No |
 
 ## Order of work

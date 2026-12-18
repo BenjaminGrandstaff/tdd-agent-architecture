@@ -7,6 +7,8 @@
     python -m pipeline green    --run RUN --test ID     (check the agent's fix)
     python -m pipeline grade    --run RUN               (evaluation: hidden tests)
     python -m pipeline replay   --run RUN --case CASE   (every step, agents replayed)
+    python -m pipeline run      --run RUN --case CASE   (every step, test writer and implementer
+                                                         are real agents via claude -p)
 
 Exit codes: 0 done, 1 failed, 2 stopped for a person.
 """
@@ -15,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import checks, grade, repo, replay
+from . import agents, checks, grade, repo, replay
 from .core import Run, StepError
 
 
@@ -41,7 +43,7 @@ def replay_case(run, case_dir, replay_name="replay"):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", choices=["intake", "repo-map", "baseline", "red", "green", "grade", "replay"])
+    p.add_argument("step", choices=["intake", "repo-map", "baseline", "red", "green", "grade", "replay", "run"])
     p.add_argument("--run", required=True)
     p.add_argument("--case")
     p.add_argument("--test")
@@ -54,11 +56,12 @@ def main():
                   "red": lambda: checks.check_red(run, a.test),
                   "green": lambda: checks.check_green(run, a.test),
                   "grade": lambda: grade.grade(run),
-                  "replay": lambda: replay_case(run, a.case)}[a.step]()
+                  "replay": lambda: replay_case(run, a.case),
+                  "run": lambda: agents.run_case(run, a.case)}[a.step]()
     except StepError as e:
         print(f"{a.step}: {'stopped' if e.code == 2 else 'failed'}: {e}", file=sys.stderr)
         sys.exit(e.code)
-    if isinstance(result, dict) and a.step in ("grade", "replay"):
+    if isinstance(result, dict) and a.step in ("grade", "replay", "run"):
         print(json.dumps({k: v for k, v in result.items() if k != "hidden_output"}, indent=2))
 
 

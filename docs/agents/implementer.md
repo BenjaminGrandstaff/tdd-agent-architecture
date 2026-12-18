@@ -16,7 +16,7 @@ Edits to source files.
 
 ## Tools
 
-`edit_source(path, old, new)` (non-test files in the change surface), `run_test(id)`, `show_symbol(name)`.
+None. It replies with edits as JSON (`path`, `old`, `new`); code applies them, and allows only source files the test map ties to the test's target. See finding 7 in [findings](../findings.md).
 
 ## Rules in its prompt
 

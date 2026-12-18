@@ -71,6 +71,8 @@ def record(run, name, test_id, result, build_info, accepted, outcome, reason):
     data = {"test_id": test_id, "command": result.get("command", "build"),
             "exit_code": result.get("exit_code", 1), "tests": result.get("tests", []),
             "build": build_info, "verdict": {"accepted": accepted, "outcome": outcome, "reason": reason}}
+    if result.get("output"):
+        data["output"] = trim(result["output"])
     run.write(name, data, "test-run")
     return data
 

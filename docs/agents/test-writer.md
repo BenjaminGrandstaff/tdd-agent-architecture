@@ -17,7 +17,7 @@ The test, written to the planned file.
 
 ## Tools
 
-`write_test_file(path, content)` (test paths only), `run_test(id)`.
+None. It replies with edits as JSON (`path`, `old`, `new`); code applies them, and allows only the planned test file. See finding 7 in [findings](../findings.md).
 
 ## Rules in its prompt
 
