@@ -1,0 +1,50 @@
+diff --git a/scaler/win-agent-scaler.env b/scaler/win-agent-scaler.env
+index 8bbcd5f..8de860d 100644
+--- a/scaler/win-agent-scaler.env
++++ b/scaler/win-agent-scaler.env
+@@ -20,6 +20,8 @@ MAX_VMS=4
+ VM_VCPUS=4
+ VM_MEMORY_MB=8192
+ RESERVE_MEMORY_MB=8192
++# CPUs kept for the host: VMs start only while their VM_VCPUS each fit in the rest
++RESERVE_CPUS=2
+ 
+ # How often to check: while builds are queued or VMs exist, and while idle
+ POLL_SECONDS=5
+diff --git a/scaler/win-agent-scaler.py b/scaler/win-agent-scaler.py
+index ea6e149..c1d0f07 100755
+--- a/scaler/win-agent-scaler.py
++++ b/scaler/win-agent-scaler.py
+@@ -6,7 +6,7 @@ request. Only while something is queued or a VM exists does it do the full check
+ POLL_SECONDS, which runs a script in Jenkins and lists the VMs. For each build waiting for the label,
+ it creates a Jenkins node and a VM whose disk is a thin copy of the base image, and the
+ VM connects to Jenkins as that node. Once the node's build is done, it deletes both.
+-It starts only as many VMs as MAX_VMS and the free memory allow; other builds wait.
++It starts only as many VMs as MAX_VMS, the free memory and the free CPUs allow; other\nbuilds wait.
+ 
+     win-agent-scaler.py          run the loop (the systemd service does this)
+     win-agent-scaler.py status   show the queue, the nodes and the VMs once
+@@ -51,6 +51,7 @@ MAX_VMS = int(setting("MAX_VMS", "4"))
+ VM_MEMORY_MB = int(setting("VM_MEMORY_MB", "8192"))
+ VM_VCPUS = int(setting("VM_VCPUS", "4"))
+ RESERVE_MEMORY_MB = int(setting("RESERVE_MEMORY_MB", "8192"))
++RESERVE_CPUS = int(setting("RESERVE_CPUS", "2"))
+ BOOT_TIMEOUT = int(setting("BOOT_TIMEOUT_SECONDS", "900"))
+ IDLE_TIMEOUT = int(setting("IDLE_TIMEOUT_SECONDS", "300"))
+ POLL_SECONDS = int(setting("POLL_SECONDS", "5"))              # while busy
+@@ -302,10 +303,13 @@ class Scaler:
+         # VMs started in the last few minutes have not taken all their memory yet
+         recent = sum(1 for n in nodes if now - self.started.get(n, now) < 300)
+         by_memory = (available_memory_mb() - RESERVE_MEMORY_MB - recent * VM_MEMORY_MB) // VM_MEMORY_MB
+-        room = max(0, min(MAX_VMS - len(nodes), by_memory))
++        free_cpus = (os.cpu_count() or 1) - RESERVE_CPUS - len(nodes) * VM_VCPUS
++        by_cpus = free_cpus // VM_VCPUS
++        room = max(0, min(MAX_VMS - len(nodes), by_memory, by_cpus))
+         if room == 0:
+             self.note(f"{wanted} build(s) waiting; no room for another VM "
+-                      f"({len(nodes)} of {MAX_VMS} running, {available_memory_mb()} MB free)")
++                      f"({len(nodes)} of {MAX_VMS} running, {available_memory_mb()} MB free, "
++                      f"{max(free_cpus, 0)} CPUs free)")
+             return
+         for _ in range(min(wanted, room)):
+             name = f"{PREFIX}-{secrets.token_hex(3)}"

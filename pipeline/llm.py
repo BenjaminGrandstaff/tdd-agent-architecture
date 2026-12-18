@@ -46,6 +46,8 @@ def call(run, agent, system, packet, schema, label=""):
              "seconds": round(time.time() - start, 1), "error": reply.get("is_error", False)}
     with open(run.file("usage.jsonl"), "a") as f:
         f.write(json.dumps(entry) + "\n")
+    if reply.get("is_error") and "limit" in str(reply.get("result", "")).lower():
+        raise StepError(f"{agent}: usage limit reached, stopping: {reply.get('result')}", code=2)
     if reply.get("is_error") or reply.get("structured_output") is None:
         raise StepError(f"{agent} failed: {reply.get('result') or reply.get('subtype')}")
     return reply["structured_output"]

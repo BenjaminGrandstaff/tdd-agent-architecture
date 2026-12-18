@@ -1,0 +1,12 @@
+{
+  "criteria": [
+    {"id": "AC1", "given": "builds waiting, the host's CPU count from os.cpu_count(), RESERVE_CPUS, and the scaler's VMs already running at VM_VCPUS CPUs each", "when": "the scaler decides how many VMs to start", "then": "it starts no more than fit in the host's CPUs minus the reserve, counting the running VMs and the new ones"},
+    {"id": "AC2", "given": "the environment", "when": "the scaler starts", "then": "RESERVE_CPUS is read from it like the other settings, with a default of 2"},
+    {"id": "AC3", "given": "builds waiting and not enough free CPUs for one more VM", "when": "the scaler decides how many VMs to start", "then": "it starts none, and its log message says CPUs are the limit"},
+    {"id": "AC4", "given": "plenty of CPUs", "when": "the scaler decides how many VMs to start", "then": "MAX_VMS and the memory check still limit it as before"},
+    {"id": "AC5", "given": "scaler/win-agent-scaler.env", "when": "someone reads it", "then": "it documents RESERVE_CPUS=2 with the other size settings"}
+  ],
+  "assumptions": ["Only the scaler's own VMs count against the CPUs, not other VMs on the host.", "os.cpu_count() returning None counts as 1 CPU."],
+  "open_questions": [],
+  "too_broad": false
+}

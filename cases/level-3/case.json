@@ -1,0 +1,14 @@
+{
+  "id": "level-3",
+  "level": 3,
+  "title": "Several files, outside systems: count CPUs before starting a VM",
+  "repo": "https://github.com/BenjaminGrandstaff/jenkins-windows-agent.git",
+  "commit": "91e89069869d96d54a3730ce9bc075e5ad9dbe8c",
+  "subdir": "scaler",
+  "image": "tdd-python",
+  "expected_outcome": "implemented",
+  "hidden_tests": {
+    "files": ["hidden/test_hidden.py"],
+    "command": "SCALER=/work/scaler python -m pytest -q -p no:cacheprovider /case/hidden/test_hidden.py"
+  }
+}
