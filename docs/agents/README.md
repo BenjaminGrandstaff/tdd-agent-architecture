@@ -5,7 +5,7 @@ Each agent does one judgment step. Code builds its input and checks its output.
 | Agent | Step | Job | Tools |
 |---|---|---|---|
 | [Analyst](analyst.md) | 4. Analyze the CR | Turns the CR into acceptance criteria that tests can check, and says what is unclear. | None. |
-| [Locator](locator.md) | 5. Locate | Picks which files and symbols each criterion will change or add. | None; replies with the plan |
+| [Locator](locator.md) | 5. Locate | Picks which files and symbols each criterion will change or add. | `show_symbol(name)`, read-only, at most 5 calls (not built yet) |
 | [Test planner](test-planner.md) | 6. Test plan | Plans the tests, in order, each tied to a criterion. | None; replies with the plan |
 | [Test writer](test-writer.md) | 7. Red | Writes one planned test that fails for the planned reason. | None; replies with edits |
 | [Implementer](implementer.md) | 8. Green | Changes source code so the failing test passes, without breaking others. | None; replies with edits |
