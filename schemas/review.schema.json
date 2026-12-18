@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BenjaminGrandstaff/tdd-agent-architecture/schemas/review.schema.json",
+  "title": "review",
+  "description": "Review from code checks and the reviewer (step 10).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "checks": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "suite_passes": {
+          "type": "boolean"
+        },
+        "lint_passes": {
+          "type": "boolean"
+        },
+        "changed_lines_covered_pct": {
+          "type": "number"
+        },
+        "tests_untouched_by_green": {
+          "type": "boolean"
+        },
+        "files_outside_surface": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "suite_passes",
+        "lint_passes",
+        "changed_lines_covered_pct",
+        "tests_untouched_by_green",
+        "files_outside_surface"
+      ]
+    },
+    "criteria": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "pattern": "^AC[0-9]+$"
+          },
+          "covered": {
+            "type": "boolean"
+          },
+          "by_tests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "criterion",
+          "covered",
+          "by_tests"
+        ]
+      }
+    },
+    "unrequested_changes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "enum": [
+        "pass",
+        "fail"
+      ]
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "checks",
+    "criteria",
+    "unrequested_changes",
+    "verdict"
+  ]
+}

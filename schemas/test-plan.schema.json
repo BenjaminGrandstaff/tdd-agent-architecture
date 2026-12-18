@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BenjaminGrandstaff/tdd-agent-architecture/schemas/test-plan.schema.json",
+  "title": "test-plan",
+  "description": "Ordered tests from the test planner (step 6).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "criterion": {
+            "type": "string",
+            "pattern": "^AC[0-9]+$"
+          },
+          "file": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "asserts": {
+            "type": "string"
+          },
+          "fails_today_because": {
+            "type": "string",
+            "description": "For new_behavior tests. For guard tests, what existing behavior it protects."
+          },
+          "expected_failure_kind": {
+            "type": "string",
+            "enum": [
+              "assertion",
+              "missing_symbol"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "new_behavior",
+              "guard"
+            ],
+            "description": "new_behavior: must fail before the change (red). guard: must already pass, and must keep passing (protects behavior the CR must not break)."
+          }
+        },
+        "required": [
+          "id",
+          "criterion",
+          "kind",
+          "file",
+          "name",
+          "asserts",
+          "fails_today_because"
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "tests"
+  ]
+}

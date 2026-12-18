@@ -1,0 +1,33 @@
+{
+  "tests": [
+    {
+      "id": "custom-salutation",
+      "criterion": "AC1",
+      "file": "example/src/greeting_test.cpp",
+      "name": "custom salutation",
+      "asserts": "greeting(\"Jenkins\", \"Hi\") == \"Hi, Jenkins!\"",
+      "fails_today_because": "greeting takes only a name, so the two-argument call does not compile",
+      "expected_failure_kind": "missing_symbol",
+      "kind": "new_behavior"
+    },
+    {
+      "id": "default-salutation",
+      "criterion": "AC2",
+      "file": "example/src/greeting_test.cpp",
+      "name": "default salutation unchanged",
+      "asserts": "greeting(\"Jenkins\") == \"Hello, Jenkins!\"",
+      "fails_today_because": "it passes today; protects the default salutation from the new parameter",
+      "kind": "guard"
+    },
+    {
+      "id": "custom-salutation-empty-name",
+      "criterion": "AC3",
+      "file": "example/src/greeting_test.cpp",
+      "name": "custom salutation, empty name",
+      "asserts": "greeting(\"\", \"Hi\") == \"Hi, world!\"",
+      "fails_today_because": "greeting takes only a name",
+      "expected_failure_kind": "missing_symbol",
+      "kind": "new_behavior"
+    }
+  ]
+}

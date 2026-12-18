@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BenjaminGrandstaff/tdd-agent-architecture/schemas/repo-map.schema.json",
+  "title": "repo-map",
+  "description": "Repo map from step 2.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "build": {
+          "type": "string"
+        },
+        "test": {
+          "type": "string"
+        },
+        "test_one": {
+          "type": "string",
+          "description": "Command to run one test; {id} is replaced"
+        },
+        "lint": {
+          "type": "string"
+        },
+        "format": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "test",
+        "test_one"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Tracked files, minus vendored and generated"
+    },
+    "symbols": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "function",
+              "method",
+              "type",
+              "module",
+              "constant"
+            ]
+          },
+          "signature": {
+            "type": "string"
+          },
+          "doc": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "signature",
+          "file",
+          "line"
+        ]
+      }
+    },
+    "test_map": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "tests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "from": {
+            "type": "string",
+            "enum": [
+              "naming",
+              "coverage"
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "tests",
+          "from"
+        ]
+      }
+    }
+  },
+  "required": [
+    "languages",
+    "commands",
+    "files",
+    "symbols",
+    "test_map"
+  ]
+}

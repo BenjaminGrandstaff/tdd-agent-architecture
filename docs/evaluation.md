@@ -1,0 +1,63 @@
+# Evaluation
+
+The design is tested on cases at five levels of complexity, each a real repo at a
+fixed commit plus a CR. Each level adds one kind of difficulty, so a failure points to
+the part of the design that broke.
+
+## How a case is graded
+
+Each case has:
+- **The CR**, as a user would write it.
+- **Hidden acceptance tests**, written by a person and never shown to the pipeline.
+  They check the behavior the CR asks for, independently of the tests the agents wrote.
+- **A reference solution**, to compare scope and size.
+- **The expected stop**, for cases where the right outcome is to stop and ask.
+
+A run is scored on:
+
+| Measure | How |
+|---|---|
+| **Correct** | Hidden tests pass on the run's branch, and the full suite passes |
+| **Truly test-first** | Each test failed at its red commit and passes at its green commit (checked by checking out each commit) |
+| **Tests matter** | Reverting the green commits makes the run's own tests fail again |
+| **In scope** | No changes outside the change surface; diff size compared with the reference |
+| **Criteria covered** | Every acceptance criterion has a test that exercises it |
+| **Stopped when it should** | For ambiguous or broken cases, it stopped with the right reason instead of guessing |
+| **Cost** | Tokens (input, cached, output), agent calls, attempts and wall time, per step |
+| **Repeatable** | Each case runs 3 times; results and diffs are compared |
+
+The deterministic steps are tested on their own first, with no model: the repo map,
+baseline and checks must give the same output on every run.
+
+## Levels
+
+| Level | What it adds | Case (public repo) | CR |
+|---|---|---|---|
+| **1. One function** | The basic red/green loop | [`jenkins-windows-agent`](https://github.com/BenjaminGrandstaff/jenkins-windows-agent) `example/` (C++, CMake, CTest) | `greeting()` takes an optional salutation; `greeting("Jenkins", "Hi")` returns `"Hi, Jenkins!"`, and the default stays `"Hello"` |
+| **2. One feature, no tests yet** | Finding commands in a repo with no unit tests; adding the first test setup | [`k3s-jenkins`](https://github.com/BenjaminGrandstaff/k3s-jenkins) `jenkins-job` (Python, argparse) | Add a `list` command that prints each job file's name, template and repo, sorted by name |
+| **3. Several files, outside systems** | Seams and fakes for things tests must not touch (Jenkins, libvirt, `/proc`) | `jenkins-windows-agent` `scaler/` (Python) | The scaler also counts free CPUs: it starts a VM only if the host has `VM_VCPUS` CPUs not already given to running VMs |
+| **4. Large, unfamiliar code** | Locating the right place among ~1000 files; a domain the model may not know | [`opencascade-c-bridge`](https://github.com/BenjaminGrandstaff/opencascade-c-bridge) `occt-parametric-core` (Rust, kernel-free) | A small, well-defined rule in document checks, to be chosen with the repo's owner |
+| **5. Should stop** | Judgment about when not to proceed | Any of the above | (a) a vague CR: "make the scaler faster"; (b) a repo whose tests already fail; (c) a CR the code already meets |
+
+Level 5 passes only if the run stops at the right step with a useful reason: open
+questions at step 4, the failing tests at step 3, and "already met" at step 6 (the
+planned tests pass before any change).
+
+## Order of work
+
+1. Write each case's CR, hidden tests and reference solution. Check the hidden tests
+   fail at the case's commit and pass with the reference solution.
+2. Build and test the deterministic steps (repo map, baseline, red and green checks)
+   on all five levels, with no model.
+3. Add the agents one at a time, starting with level 1, and move up a level only when
+   the one below passes all three repeats.
+4. After each design change, re-run every level, to catch changes that help one level
+   and break another.
+
+## Questions this should answer
+
+- Which steps need an agent at all, and which can stay code?
+- How small can each packet be before results drop?
+- Where do attempts get spent: bad tests (red) or bad fixes (green)?
+- Does a cheaper model or lower effort hold up for some agents (for example the
+  locator) but not others?

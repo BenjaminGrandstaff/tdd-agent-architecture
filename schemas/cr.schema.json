@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BenjaminGrandstaff/tdd-agent-architecture/schemas/cr.schema.json",
+  "title": "cr",
+  "description": "Change request, as taken in by step 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "links": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "repo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      },
+      "required": [
+        "url",
+        "commit"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "issue",
+        "ticket",
+        "file"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "body",
+    "repo"
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BenjaminGrandstaff/tdd-agent-architecture/schemas/change-surface.schema.json",
+  "title": "change-surface",
+  "description": "Files and symbols to change, from the locator (step 5).",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "pattern": "^AC[0-9]+$"
+          },
+          "file": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "change",
+              "add"
+            ]
+          },
+          "test_file": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "criterion",
+          "file",
+          "symbol",
+          "action",
+          "test_file",
+          "reason"
+        ]
+      }
+    }
+  },
+  "required": [
+    "changes"
+  ]
+}

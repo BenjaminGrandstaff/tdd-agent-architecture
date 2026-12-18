@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BenjaminGrandstaff/tdd-agent-architecture/schemas/test-run.schema.json",
+  "title": "test-run",
+  "description": "Result of running tests: the baseline (step 3) and every check in steps 7-10.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "command": {
+      "type": "string"
+    },
+    "exit_code": {
+      "type": "integer"
+    },
+    "duration_s": {
+      "type": "number"
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "error",
+              "skipped"
+            ]
+          },
+          "failure_kind": {
+            "type": "string",
+            "enum": [
+              "assertion",
+              "missing_symbol",
+              "syntax",
+              "import",
+              "fixture",
+              "timeout",
+              "other"
+            ]
+          },
+          "output": {
+            "type": "string",
+            "description": "Trimmed to this test"
+          }
+        },
+        "required": [
+          "id",
+          "outcome"
+        ]
+      }
+    }
+  },
+  "required": [
+    "command",
+    "exit_code",
+    "tests"
+  ]
+}
