@@ -107,6 +107,9 @@ def surface(run, test):
     return sorted(by_name)
 
 
+MAX_EXCERPT = 250       # lines of excerpts from one large file
+
+
 def source_block(run, path):
     """A file for the implementer: whole if short; else excerpts around the symbols the
     locator named in it, with line numbers removed so edits can quote them exactly."""
@@ -118,11 +121,26 @@ def source_block(run, path):
     symbols = locator.surface_symbols(run, path)
     if len(lines) <= locator.LARGE_FILE or not symbols:
         return file_block(run, path)
-    pattern = re.compile(r"\b(" + "|".join(map(re.escape, symbols)) + r")\b")
-    hits = [i for i, line in enumerate(lines) if pattern.search(line)]
+    def matches(names):
+        pattern = re.compile(r"\b(" + "|".join(map(re.escape, names)) + r")\b")
+        return [i for i, line in enumerate(lines) if pattern.search(line)]
+    hits = matches(symbols)
+    if not hits:
+        # The named symbol is not in the file (a guess, or a method found elsewhere): use the
+        # code names in the locator's reasons for this file, then the CR's
+        reasons = " ".join(c["reason"] for c in run.read("05-change-surface.json")["changes"] if c["file"] == path)
+        names = [n for n in locator.terms(reasons) if "." not in n] + \
+                [n.split(".")[-1] for n in locator.terms(reasons) if "." in n]
+        hits = matches(names) if names else []
+        if not hits:
+            hits = matches(locator.terms(run.read("01-cr.json")["body"]))
+        symbols = names or symbols
     keep = sorted({n for i in hits for n in range(max(0, i - 25), min(len(lines), i + 26))})
     if not keep:
         return file_block(run, path)
+    if len(keep) > MAX_EXCERPT:
+        # Too many matches: narrower windows, first matches first
+        keep = sorted({n for i in hits for n in range(max(0, i - 8), min(len(lines), i + 9))})[:MAX_EXCERPT]
     out, last = [], -2
     for n in keep:
         if n != last + 1:
@@ -225,14 +243,28 @@ def import_note(run):
     return f"Tests import the code under test as `{name}` (for example `use {name}::...`).\n\n" if name else ""
 
 
+def plan_as_one_test(run, test):
+    """The names of every planned test in the same file, as one test: context built from it
+    is the same for each of them, so later calls read it from the model's prompt cache."""
+    same = [t for t in run.read("06-test-plan.json")["tests"] if t["file"] == test["file"]] or [test]
+    return {"file": test["file"],
+            "symbols": sorted({s for t in same for s in t.get("symbols", [])}),
+            "inputs": " ".join(t.get("inputs", "") for t in same),
+            "asserts": " ".join(t["asserts"] for t in same)}
+
+
 def write_test(run, test, retry):
-    packet = (f"Planned test\n{json.dumps(test, indent=2)}\n\n" + import_note(run)
-              + f"Signatures in the code under test\n{signatures(run, test)}\n\n"
-              f"Definitions of the types and functions the test names\n{definitions(run, test)}\n\n"
-              f"{rust_test_examples(run, test)}\n"
-              f"{style_examples(run, test)}\n"
+    # Order matters for cost: what every test in the file shares comes first (cached after
+    # the first call), then the test file as it is now, then this test
+    together = plan_as_one_test(run, test)
+    shared = (import_note(run)
+              + f"Signatures in the code under test\n{signatures(run, together)}\n\n"
+              f"Definitions of the types and functions the planned tests name\n{definitions(run, together, limit=20)}\n\n"
+              f"{rust_test_examples(run, together)}")
+    packet = (f"{style_examples(run, test)}\n"
+              f"Planned test (write this one only)\n{json.dumps(test, indent=2)}\n"
               + (f"\n{retry}" if retry else ""))
-    reply = llm.call(run, "test-writer", TEST_WRITER, packet, EDITS_SCHEMA, test["id"])
+    reply = llm.call(run, "test-writer", TEST_WRITER, packet, EDITS_SCHEMA, test["id"], shared=shared)
     apply_edits(run, reply["edits"], {test["file"]})
     if run.read("02-repo-map.json")["framework"] == "cargo":
         try:
@@ -245,12 +277,13 @@ def implement(run, test, retry):
     files = surface(run, test)
     red = run.read(f"07-red/{test['id']}.json")
     failure = red.get("build", {}).get("output") or red.get("output", "")
-    packet = (f"The failing test: {test['name']} ({test['id']})\nIt checks: {test['asserts']}\n\n"
-              f"{file_block(run, test['file'])}\n"
-              f"Why it fails now\n{trim(failure, 3000)}\n\n"
-              f"Source files you may edit\n" + "".join(source_block(run, f) for f in files)
+    # Source first: unchanged between this test's attempts, so retries read it from cache
+    shared = "Source files you may edit\n" + "".join(source_block(run, f) for f in files)
+    packet = (f"{file_block(run, test['file'])}\n"
+              f"The failing test: {test['name']} ({test['id']})\nIt checks: {test['asserts']}\n\n"
+              f"Why it fails now\n{trim(failure, 3000)}\n"
               + (f"\n{retry}" if retry else ""))
-    reply = llm.call(run, "implementer", IMPLEMENTER, packet, EDITS_SCHEMA, test["id"])
+    reply = llm.call(run, "implementer", IMPLEMENTER, packet, EDITS_SCHEMA, test["id"], shared=shared)
     apply_edits(run, reply["edits"], set(files))
 
 

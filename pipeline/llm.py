@@ -11,19 +11,32 @@ from .core import StepError
 
 MODEL = os.environ.get("TDD_MODEL")            # unset: the CLI's default model
 EFFORT = os.environ.get("TDD_EFFORT")          # unset: the CLI's default effort
+
+
+def setting(name, agent):
+    """TDD_MODEL_TEST_WRITER (for example) overrides TDD_MODEL for one agent."""
+    key = agent.upper().replace("-", "_")
+    return os.environ.get(f"{name}_{key}") or os.environ.get(name)
 TIMEOUT = int(os.environ.get("TDD_AGENT_TIMEOUT", "600"))
 
 
-def call(run, agent, system, packet, schema, label=""):
-    """Sends one packet, returns the structured reply, and logs usage to usage.jsonl."""
+def call(run, agent, system, packet, schema, label="", shared=""):
+    """Sends one packet, returns the structured reply, and logs usage to usage.jsonl.
+    shared: context that later calls repeat word for word (a run's code context, or the
+    packet a retry resends). It goes in the system prompt, the one part of a claude -p
+    request that is marked for caching, so repeats are read from cache at a tenth of the
+    price; the packet is the message, which changes each call."""
+    if shared:
+        system = f"{system}\n\n# Context\n\n{shared}"
     cmd = ["claude", "-p", "--tools", "", "--system-prompt", system,
            "--json-schema", json.dumps(schema), "--output-format", "json",
            "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config",
            "--disable-slash-commands"]
-    if MODEL:
-        cmd += ["--model", MODEL]
-    if EFFORT:
-        cmd += ["--effort", EFFORT]
+    model, effort = setting("TDD_MODEL", agent), setting("TDD_EFFORT", agent)
+    if model:
+        cmd += ["--model", model]
+    if effort:
+        cmd += ["--effort", effort]
     start = time.time()
     # An empty folder as the working directory: the agent can see nothing but the packet
     with tempfile.TemporaryDirectory(prefix="tdd-agent-") as empty:
@@ -42,7 +55,7 @@ def call(run, agent, system, packet, schema, label=""):
              "cache_write_tokens": usage.get("cache_creation_input_tokens", 0),
              "cache_read_tokens": usage.get("cache_read_input_tokens", 0),
              "output_tokens": usage.get("output_tokens", 0),
-             "packet_chars": len(packet), "cost_usd": reply.get("total_cost_usd"),
+             "packet_chars": len(packet) + len(shared), "cost_usd": reply.get("total_cost_usd"),
              "seconds": round(time.time() - start, 1), "error": reply.get("is_error", False)}
     with open(run.file("usage.jsonl"), "a") as f:
         f.write(json.dumps(entry) + "\n")

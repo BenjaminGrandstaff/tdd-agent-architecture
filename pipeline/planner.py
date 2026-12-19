@@ -71,9 +71,9 @@ def packet(run):
         + (f"Tests import the code as `{repo['import_name']}`. " if repo.get("import_name") else "")
         + (f"New test files go in {repo['test_dir']}/.\n" if repo.get("test_dir") else "\n"),
         "Files in the repo\n" + "\n".join(repo["files"][:300]) + "\n",
-        "Existing test files and test setup\n" + "".join(block(root, f) for f in tests),
     ]
     surface = locator.surface_files(run)
+    parts.append(test_files(run, root, tests, surface))
     if surface:
         parts.append("Where the change goes (from the locator)\n"
                      + json.dumps(run.read("05-change-surface.json"), indent=2) + "\n")
@@ -89,6 +89,35 @@ def packet(run):
         parts.append("Source signatures (the source is too large to include)\n"
                      + "\n".join(f"{s['file']}:{s['line']}: {s['signature']}" for s in repo["symbols"]))
     return "\n".join(parts)
+
+
+TEST_BUDGET = 15000     # characters of test files beyond those that cover the change
+
+
+def test_files(run, root, tests, surface):
+    """The test setup and the tests of the files the change touches, in full. Other test
+    files are ranked by how often they use names from those files (they show how to build
+    what the new tests need) and included up to a budget; the rest are listed by name."""
+    from .repo import covers
+    repo = run.read("02-repo-map.json")
+    tests = [f for f in tests if (root / f).exists()]
+    targets = surface or repo["source_files"]
+    setup = set(repo.get("bootstrap", [])) | {f for f in tests if Path(f).name in ("conftest.py", "mod.rs", "common.rs")}
+    full = [f for f in tests if f in setup or any(covers(s, f) for s in targets)]
+    names = {s["name"] for s in repo["symbols"] if s["file"] in targets and len(s["name"]) > 3}
+    def uses(f):
+        text = (root / f).read_text()
+        return sum(len(re.findall(r"\b" + re.escape(n) + r"\b", text)) for n in names)
+    ranked = sorted((f for f in tests if f not in full), key=lambda f: (-uses(f), (root / f).stat().st_size))
+    budget, extra = TEST_BUDGET, []
+    for f in ranked:
+        size = (root / f).stat().st_size
+        if size <= budget:
+            extra.append(f)
+            budget -= size
+    rest = [f for f in ranked if f not in extra]
+    return ("Existing test files and test setup\n" + "".join(block(root, f) for f in full + extra)
+            + ("Other test files (not shown)\n" + "\n".join(rest) + "\n" if rest else ""))
 
 
 def block(root, path):
@@ -149,7 +178,8 @@ def plan_tests(run):
     base = packet(run)
     retry = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        plan = llm.call(run, "test-planner", PLANNER, base + retry, plan_schema(), f"attempt {attempt}")
+        plan = llm.call(run, "test-planner", PLANNER, "Plan the tests." + retry, plan_schema(),
+                        f"attempt {attempt}", shared=base)
         try:
             problems = check_plan(run, plan)
         except StepError as e:

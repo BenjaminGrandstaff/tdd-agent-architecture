@@ -67,7 +67,8 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 `run` calls the model through `claude -p` (Claude Code, signed in), with no tools and the
 pipeline's own system prompt; `pipeline/llm.py` is the only file that calls a model.
 Token use per call goes to `runs/<run>/usage.jsonl`. Set `TDD_MODEL` or `TDD_EFFORT` to
-change the model or effort. `replay` stands in for the agents with hand-written work from `cases/level-1/replay/`, so
+change the model or effort, or `TDD_MODEL_<AGENT>` / `TDD_EFFORT_<AGENT>` for one agent
+(for example `TDD_MODEL_TEST_WRITER`). `replay` stands in for the agents with hand-written work from `cases/level-1/replay/`, so
 the code steps are tested before any model is involved. Each step writes its file to the
 run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
 
@@ -120,3 +121,9 @@ Jenkins "Secret text" credential named `anthropic-api-key`, billed to that key.
   result. It removed a duplicated overload in 3 of 3 runs, and on six real runs it left
   four alone and made two small renames, all still passing review and grading
   (findings 29 and 30). About $0.02-0.06 per run. Every agent in the design is now built.
+- **Cost: cut by a third on level 4.** Context shared between calls now goes where
+  `claude -p` caches it, and large-file excerpts and the planner's test files are
+  trimmed (findings 31 and 32). A whole level 4 run, refactorer and reviewer included,
+  costs $1.65-1.84 (was $2.76 without them); level 2 $0.89, level 3 $1.32, level 1 $0.35.
+  Every run in the measurement passed. Per-agent models (`TDD_MODEL_<AGENT>`) are
+  supported, but every agent still uses the default model.

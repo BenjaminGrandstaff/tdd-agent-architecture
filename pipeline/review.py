@@ -224,8 +224,9 @@ def review(run, reply=None):
     if reply is None:
         retry = ""
         for attempt in range(1, agents.MAX_ATTEMPTS + 1):
-            reply = llm.call(run, "reviewer", REVIEWER, packet(run, results) + retry,
-                             review_schema(len(results["untested_changes"])), f"attempt {attempt}")
+            reply = llm.call(run, "reviewer", REVIEWER, "Review the change." + retry,
+                             review_schema(len(results["untested_changes"])), f"attempt {attempt}",
+                             shared=packet(run, results))
             problems = check_reply(run, reply, results)
             if not problems:
                 break

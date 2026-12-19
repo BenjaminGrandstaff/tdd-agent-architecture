@@ -80,7 +80,7 @@ def sandbox(run, command, image, timeout=900, network=False):
     settings = run.read("00-run.json")
     mounts = ["-v", f"{run.work}:/work:Z", *image_mounts(run, image)]
     if settings.get("case_dir"):
-        mounts += ["-v", f"{settings['case_dir']}:/case:ro,Z"]
+        mounts += ["-v", f"{settings['case_dir']}:/case:ro,z"]
     rel = settings.get("subdir", "")
     try:
         p = subprocess.run(["podman", "run", "--rm", *([] if network else ["--network", "none"]), *mounts,

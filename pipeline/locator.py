@@ -137,7 +137,8 @@ def locate(run):
     base = packet(run)
     retry = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        surface = llm.call(run, "locator", LOCATOR, base + retry, schema(), f"attempt {attempt}")
+        surface = llm.call(run, "locator", LOCATOR, "Give the change surface." + retry, schema(),
+                           f"attempt {attempt}", shared=base)
         try:
             problems = check_surface(run, surface)
         except StepError as e:
