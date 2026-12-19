@@ -1,0 +1,7 @@
+{
+  "tests": [
+    {"id": "foot-factor", "criterion": "AC1", "kind": "new_behavior", "file": "tests/quantity.rs",
+     "name": "a foot is 304.8 mm", "inputs": "LengthUnit::Foot", "asserts": "LengthUnit::Foot.millimeter_factor() == 304.8",
+     "fails_today_because": "LengthUnit has no Foot variant", "expected_failure_kind": "missing_symbol", "symbols": ["Foot"]}
+  ]
+}

@@ -31,6 +31,10 @@
         },
         "format": {
           "type": "string"
+        },
+        "fetch": {
+          "type": "string",
+          "description": "Run once with network before offline builds"
         }
       },
       "required": [
@@ -148,7 +152,8 @@
       "type": "string",
       "enum": [
         "ctest",
-        "pytest"
+        "pytest",
+        "cargo"
       ]
     },
     "test_dir": {
@@ -170,6 +175,13 @@
       "items": {
         "type": "string"
       }
+    },
+    "import_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Name tests import the code by (a Rust crate's name), when the language needs one"
     }
   },
   "required": [

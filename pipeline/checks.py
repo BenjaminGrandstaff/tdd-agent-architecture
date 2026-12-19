@@ -3,9 +3,16 @@ import re
 from pathlib import Path
 
 from .core import StepError, trim
+from .repo import is_rust_test_module
 from .repo import build, run_tests
 
 GCC_ERROR = re.compile(r"^(?:/work/)?([^\s:]+):\d+:\d+: (?:fatal )?error: (.*)$", re.M)
+RUST_ERROR = re.compile(r"^error(?:\[E\d+\])?: (.+)\n\s*--> ([^:\n]+):\d+:\d+", re.M)
+
+
+def compiler_errors(output):
+    """(file, message) for each compiler error: GCC/Clang and rustc formats."""
+    return GCC_ERROR.findall(output) + [(f, m) for m, f in RUST_ERROR.findall(output)]
 SYNTAX_HINTS = ("expected ", "stray ", "missing terminating", "unterminated", "before '", "at end of input")
 
 
@@ -20,8 +27,10 @@ def planned_test(run, test_id):
 def target_for(run, path):
     repo = run.read("02-repo-map.json")
     target = next((t["id"] for t in repo["test_targets"] if path in t["files"]), None)
-    if target is None and repo["framework"] == "pytest" and is_new_test_file(repo, path):
-        target = path                       # pytest runs a new test file as its own target
+    if target is None and repo["framework"] == "cargo" and path.startswith("src/") and is_new_test_file(repo, path):
+        target = "lib"                      # an inline test module runs with the library's tests
+    if target is None and repo["framework"] in ("pytest", "cargo") and is_new_test_file(repo, path):
+        target = path                       # a new test file is its own target
     if target is None:
         raise StepError(f"no test target runs {path}; the plan must use a test file")
     return target
@@ -29,8 +38,13 @@ def target_for(run, path):
 
 def is_new_test_file(repo, path):
     p = Path(path)
-    return (repo.get("test_dir") is not None and str(p.parent) == repo["test_dir"]
-            and p.name.startswith("test_") and p.suffix == ".py")
+    if repo["framework"] == "cargo" and path.startswith("src/") and is_rust_test_module(path):
+        return True
+    if repo.get("test_dir") is None or str(p.parent) != repo["test_dir"]:
+        return False
+    if repo["framework"] == "cargo":
+        return p.suffix == ".rs"            # each tests/<name>.rs is its own test target
+    return p.name.startswith("test_") and p.suffix == ".py"
 
 
 def error_files(run, errors):
@@ -42,7 +56,7 @@ def error_files(run, errors):
 
 def classify_build_failure(run, output, test):
     """Why the build failed: on the planned symbol in the planned file, or something else."""
-    errors = GCC_ERROR.findall(output)
+    errors = compiler_errors(output)
     files = error_files(run, errors)
     messages = [m for _, m in errors]
     if not errors:
@@ -70,6 +84,8 @@ def is_test_file(run, path):
     """Test files: those test targets are built from, and anything in the test folder."""
     repo = run.read("02-repo-map.json")
     if any(path in t["files"] for t in repo["test_targets"]) or path in repo.get("bootstrap", []):
+        return True
+    if repo["framework"] == "cargo" and path.startswith("src/") and is_rust_test_module(path):
         return True
     return repo.get("test_dir") is not None and path.startswith(repo["test_dir"] + "/")
 
@@ -103,13 +119,47 @@ def red_failure(test, result):
     return False, "red", f"fails for the wrong reason ({kind}), not on an assertion or a planned symbol"
 
 
+MOD_TESTS = ["#[cfg(test)]", "mod tests;"]
+
+
+def declare_test_module(run, path):
+    """For a new src/<module>/tests.rs, adds `#[cfg(test)] mod tests;` to src/<module>.rs,
+    as the repo's own modules do. Pipeline glue, not a source change."""
+    root = run.work / run.read("00-run.json")["subdir"]
+    p = Path(path)
+    if p.name != "tests.rs":
+        return None
+    parent = root / p.parent.with_suffix(".rs")
+    if not parent.exists():
+        parent = root / p.parent / "mod.rs"
+    if not parent.exists():
+        raise StepError(f"{path}: no parent module {p.parent}.rs to declare it in")
+    text = parent.read_text()
+    if re.search(r"^\s*(pub\s+)?mod\s+tests\b", text, re.M):
+        if re.search(r"^\s*mod\s+tests\s*\{", text, re.M):
+            raise StepError(f"{parent.relative_to(root)} already has an inline tests module; "
+                            "add the test there is not possible, so use tests/ instead")
+        return None
+    parent.write_text(text.rstrip("\n") + "\n\n" + "\n".join(MOD_TESTS) + "\n")
+    return str(parent.relative_to(root))
+
+
+def only_declares_tests(run, path):
+    """True if a source file's only change is the test module declaration."""
+    prefix = run.read("00-run.json")["subdir"]
+    diff = run.git("diff", "-U0", "--", f"{prefix}/{path}" if prefix else path)
+    added = [l[1:].strip() for l in diff.splitlines() if l.startswith("+") and not l.startswith("+++")]
+    removed = [l for l in diff.splitlines() if l.startswith("-") and not l.startswith("---")]
+    return bool(added) and not removed and [a for a in added if a] == MOD_TESTS
+
+
 def check_red(run, test_id):
     """Step 7's check: a new_behavior test must fail properly; a guard test must pass.
     Only test files may change."""
     test = planned_test(run, test_id)
     name = f"07-red/{test_id}.json"
     changed = changed_files(run)
-    not_tests = [f for f in changed if not is_test_file(run, f)]
+    not_tests = [f for f in changed if not is_test_file(run, f) and not only_declares_tests(run, f)]
     if not changed or not_tests:
         reason = ("nothing changed" if not changed
                   else f"the red step may only change test files, but changed {', '.join(not_tests)}")
@@ -154,7 +204,7 @@ def check_red(run, test_id):
 
 def check_green(run, test_id):
     """Step 8's check: the test and the whole suite pass, and no test file changed."""
-    planned_test(run, test_id)
+    target = target_for(run, planned_test(run, test_id)["file"])
     name = f"08-green/{test_id}.json"
     changed = changed_files(run)
     touched_tests = [f for f in changed if is_test_file(run, f)]
@@ -165,7 +215,7 @@ def check_green(run, test_id):
         raise StepError(reason)
     ok, out = build(run)
     if not ok:
-        files = error_files(run, GCC_ERROR.findall(out))
+        files = error_files(run, compiler_errors(out))
         info = {"ok": False, "failure_kind": "other", "error_files": files, "output": trim(out)}
         in_tests = [f for f in files if is_test_file(run, f)]
         if in_tests:
@@ -180,10 +230,12 @@ def check_green(run, test_id):
     result = run_tests(run)
     failing = [t["id"] for t in result["tests"] if t["outcome"] != "passed"]
     baseline_ids = {t["id"] for t in run.read("03-baseline.json")["tests"]}
-    missing = sorted(baseline_ids - {t["id"] for t in result["tests"]})
-    accepted = not failing and not missing
+    missing = sorted((baseline_ids | {target}) - {t["id"] for t in result["tests"]})
+    accepted = result["exit_code"] == 0 and not failing and not missing
     reason = ("the test and the full suite pass" if accepted else
-              f"failing: {', '.join(failing)}" if failing else f"tests disappeared: {', '.join(missing)}")
+              f"failing: {', '.join(failing)}" if failing else
+              f"tests disappeared: {', '.join(missing)}" if missing else
+              f"test command exited with status {result['exit_code']}")
     record(run, name, test_id, result, {"ok": True}, accepted, "green", reason)
     if not accepted:
         raise StepError(reason)

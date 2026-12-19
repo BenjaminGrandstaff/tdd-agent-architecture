@@ -73,3 +73,12 @@ def test_packets_hold_no_hidden_tests(scripted, tmp_path):
     hidden = (CASE / "hidden" / "hidden_test.cpp").read_text()
     for c in calls:
         assert "Good morning" not in c["packet"] and hidden not in c["packet"]
+
+
+def test_a_guard_that_cannot_be_written_is_dropped(scripted, tmp_path):
+    bad = {**GOOD_TEST, "old": "not in the file"}
+    calls = scripted([[GOOD_TEST], FIX, [bad], [bad], [bad], [EMPTY]])
+    result = agents.run_case(Run(tmp_path / "run"), CASE, replay_plan=True, replay_criteria=True)
+    assert result["passed"], result
+    log = json.loads((tmp_path / "run" / "09-attempts.json").read_text())
+    assert log["default-salutation"]["outcome"] == "dropped"

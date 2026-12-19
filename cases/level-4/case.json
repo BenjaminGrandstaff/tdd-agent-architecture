@@ -1,0 +1,14 @@
+{
+  "id": "level-4",
+  "level": 4,
+  "title": "Large, unfamiliar code: a Foot length unit in a 14,000-line Rust crate",
+  "repo": "https://github.com/BenjaminGrandstaff/opencascade-c-bridge.git",
+  "commit": "a9708818c8675d2293d61cb0020a732d41d0e067",
+  "subdir": "rust/occt-parametric-core",
+  "image": "tdd-rust",
+  "expected_outcome": "implemented",
+  "hidden_tests": {
+    "files": ["hidden/hidden_foot.rs"],
+    "command": "mkdir -p tests && cp /case/hidden/hidden_foot.rs tests/ && cargo test --offline --test hidden_foot; s=$?; rm -f tests/hidden_foot.rs; rmdir tests 2>/dev/null; exit $s"
+  }
+}

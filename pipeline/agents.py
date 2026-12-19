@@ -2,9 +2,10 @@
 Each agent gets one packet built by code and returns edits as JSON; code applies the edits,
 enforces which files each agent may touch, and judges the result with the checks."""
 import json
+import re
 from pathlib import Path
 
-from . import checks, grade, llm, repo, replay
+from . import checks, grade, llm, locator, repo, replay
 from .repo import covers as repo_covers
 from .core import StepError, trim
 
@@ -29,7 +30,9 @@ If the test file does not exist yet, create it, using the test setup you are sho
 The test must fail today for the planned reason: on its assertion, or because a symbol or
 command it uses does not exist yet. It must not fail for a syntax, include or setup error.
 Write only the planned test. Do not change anything else in the file, and never change
-source code. You cannot run anything; the pipeline builds and runs your test and tells you
+source code. Use the provided definitions and existing example fixtures to construct valid
+inputs. For integration tests use public APIs, and adapt any crate-local imports in examples.
+You cannot run anything; the pipeline builds and runs your test and tells you
 if it is rejected. Reply with edits: each replaces an exact piece of text that occurs once
 in the file with new text."""
 
@@ -96,9 +99,37 @@ def surface(run, test):
     """Files the implementer may edit: those the test file covers, by name. That includes
     non-code files with the same name, such as win-agent-scaler.env beside
     win-agent-scaler.py, since a change often has to document a setting there."""
+    located = locator.surface_files(run)
+    if located:
+        return located
     repo = run.read("02-repo-map.json")
-    return sorted(f for f in repo["files"]
-                  if repo_covers(f, test["file"]) and not checks.is_test_file(run, f))
+    by_name = {f for f in repo["files"] if repo_covers(f, test["file"]) and not checks.is_test_file(run, f)}
+    return sorted(by_name)
+
+
+def source_block(run, path):
+    """A file for the implementer: whole if short; else excerpts around the symbols the
+    locator named in it, with line numbers removed so edits can quote them exactly."""
+    root = run.work / run.read("00-run.json")["subdir"]
+    full = root / path
+    if not full.exists():
+        return file_block(run, path)
+    lines = full.read_text().splitlines()
+    symbols = locator.surface_symbols(run, path)
+    if len(lines) <= locator.LARGE_FILE or not symbols:
+        return file_block(run, path)
+    pattern = re.compile(r"\b(" + "|".join(map(re.escape, symbols)) + r")\b")
+    hits = [i for i, line in enumerate(lines) if pattern.search(line)]
+    keep = sorted({n for i in hits for n in range(max(0, i - 25), min(len(lines), i + 26))})
+    if not keep:
+        return file_block(run, path)
+    out, last = [], -2
+    for n in keep:
+        if n != last + 1:
+            out.append(f"[... lines {n + 1}-... of {len(lines)}; excerpt around {', '.join(symbols)} ...]")
+        out.append(lines[n])
+        last = n
+    return f"--- {path} (excerpts) ---\n" + "\n".join(out) + f"\n--- end of {path} ---\n"
 
 
 def style_examples(run, test):
@@ -114,13 +145,100 @@ def style_examples(run, test):
             + file_block(run, test["file"]))
 
 
+def definition(lines, start, python):
+    """The source of a definition starting at line index start: to its closing brace, or for
+    Python to the end of its indented block. At most 80 lines."""
+    out, depth, opened = [], 0, False
+    indent = len(lines[start]) - len(lines[start].lstrip())
+    for i in range(start, min(len(lines), start + 80)):
+        line = lines[i]
+        if python:
+            if i > start and line.strip() and len(line) - len(line.lstrip()) <= indent:
+                break
+        out.append(line)
+        if not python:
+            depth += line.count("{") - line.count("}")
+            opened = opened or "{" in line
+            if (opened and depth <= 0) or (not opened and line.rstrip().endswith(";")):
+                break
+    return "\n".join(out)
+
+
+def test_names(test):
+    text = " ".join([test.get("inputs", ""), test["asserts"], " ".join(test.get("symbols", []))])
+    return set(locator.terms(text)) | set(re.findall(r"\b[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]+)*\b", text)) \
+        | set(re.findall(r"\b[a-z_][a-z0-9_]{2,}(?=\()", text))
+
+
+def definitions(run, test, limit=12):
+    """Source of the types and functions the planned test names."""
+    repo = run.read("02-repo-map.json")
+    root = run.work / repo["subdir"]
+    names = test_names(test)
+    picked = [s for s in repo["symbols"] if s["name"] in names and s["kind"] in ("type", "function", "method", "constant")]
+    blocks, seen = [], set()
+    for s in sorted(picked, key=lambda s: (s["kind"] != "type", s["file"], s["line"])):
+        key = (s["file"], s["line"])
+        if key in seen or len(blocks) >= limit:
+            continue
+        seen.add(key)
+        lines = (root / s["file"]).read_text().splitlines()
+        blocks.append(f"--- {s['file']}:{s['line']} ({s['name']}) ---\n"
+                      + definition(lines, s["line"] - 1, s["file"].endswith(".py") or "." not in Path(s["file"]).name))
+    return "\n".join(blocks) or "(none found)"
+
+
+def rust_test_examples(run, test):
+    """A few existing Rust fixtures that use the same types or functions as the test."""
+    repo = run.read("02-repo-map.json")
+    if repo["framework"] != "cargo":
+        return ""
+    names = test_names(test) & {s["name"] for s in repo["symbols"]}
+    if not names:
+        return ""
+    alternatives = "|".join(map(re.escape, sorted(names)))
+    uses = re.compile(r"\b(" + alternatives + r")\s*(?=::|\{|\()")
+    returns = re.compile(r"->\s*(?:" + alternatives + r")\b")
+    function = re.compile(r"^(?:pub(?:\([^)]*\))? )?fn \w+")
+    root = run.work / repo["subdir"]
+    paths = sorted({f for target in repo["test_targets"] for f in target["files"]})
+    examples = []
+    for path in paths:
+        if path == test["file"]:
+            continue
+        lines = (root / path).read_text().splitlines()
+        for i, line in enumerate(lines):
+            if function.match(line):
+                body = definition(lines, i, python=False)
+                matches = set(uses.findall(body))
+                if matches:
+                    examples.append((not returns.search(line), -len(matches), path, i + 1, body))
+    if not examples:
+        return ""
+    return "\nExisting Rust test and fixture examples\n" + "\n\n".join(
+        f"--- {path}:{line} ---\n{body}" for _, _, path, line, body in sorted(examples)[:4]
+    ) + "\n"
+
+
+def import_note(run):
+    name = run.read("02-repo-map.json").get("import_name")
+    return f"Tests import the code under test as `{name}` (for example `use {name}::...`).\n\n" if name else ""
+
+
 def write_test(run, test, retry):
-    packet = (f"Planned test\n{json.dumps(test, indent=2)}\n\n"
-              f"Signatures in the code under test\n{signatures(run, test)}\n\n"
+    packet = (f"Planned test\n{json.dumps(test, indent=2)}\n\n" + import_note(run)
+              + f"Signatures in the code under test\n{signatures(run, test)}\n\n"
+              f"Definitions of the types and functions the test names\n{definitions(run, test)}\n\n"
+              f"{rust_test_examples(run, test)}\n"
               f"{style_examples(run, test)}\n"
               + (f"\n{retry}" if retry else ""))
     reply = llm.call(run, "test-writer", TEST_WRITER, packet, EDITS_SCHEMA, test["id"])
     apply_edits(run, reply["edits"], {test["file"]})
+    if run.read("02-repo-map.json")["framework"] == "cargo":
+        try:
+            checks.declare_test_module(run, test["file"])
+        except StepError as e:
+            raise EditError(str(e))
 
 
 def implement(run, test, retry):
@@ -130,7 +248,7 @@ def implement(run, test, retry):
     packet = (f"The failing test: {test['name']} ({test['id']})\nIt checks: {test['asserts']}\n\n"
               f"{file_block(run, test['file'])}\n"
               f"Why it fails now\n{trim(failure, 3000)}\n\n"
-              f"Source files you may edit\n" + "".join(file_block(run, f) for f in files)
+              f"Source files you may edit\n" + "".join(source_block(run, f) for f in files)
               + (f"\n{retry}" if retry else ""))
     reply = llm.call(run, "implementer", IMPLEMENTER, packet, EDITS_SCHEMA, test["id"])
     apply_edits(run, reply["edits"], set(files))
@@ -180,6 +298,13 @@ def red_green(run, test, log):
             if red_retry is None:
                 break
             print(f"  red    {tid}: attempt {red_tries} rejected")
+            if red_tries >= MAX_ATTEMPTS and test["kind"] == "guard":
+                # A guard only protects existing behavior; losing one does not fail the run,
+                # but it is recorded for the reviewer
+                reset(run)
+                log[tid] = {"red_attempts": red_tries, "outcome": "dropped", "green_attempts": 0}
+                print(f"  red    {tid}: guard dropped after {red_tries} attempts")
+                return
             if red_tries >= MAX_ATTEMPTS:
                 raise StepError(f"{tid}: no acceptable test after {red_tries} attempts")
         outcome = run.read(f"07-red/{tid}.json")["verdict"]["outcome"]
@@ -211,7 +336,7 @@ def red_green(run, test, log):
             raise StepError(f"{tid}: no test that compiles after {red_tries} attempts")
 
 
-STEPS = ["intake", "repo-map", "baseline", "analyze", "plan", "red-green"]
+STEPS = ["intake", "repo-map", "baseline", "analyze", "locate", "plan", "red-green"]
 
 
 def run_case(run, case_dir, replay_plan=False, replay_criteria=False):
@@ -233,6 +358,9 @@ def run_case(run, case_dir, replay_plan=False, replay_criteria=False):
             replay.copy_step(run, replay_dir, "04-criteria.json", "criteria")
         else:
             analyst.analyze(run)
+        if not replay_plan:
+            step = "locate"
+            locator.locate(run)
         step = "plan"
         if replay_plan:
             replay.copy_step(run, replay_dir, "06-test-plan.json", "test-plan")

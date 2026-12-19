@@ -1,0 +1,11 @@
+diff --git a/rust/occt-parametric-core/tests/quantity.rs b/rust/occt-parametric-core/tests/quantity.rs
+new file mode 100644
+--- /dev/null
++++ b/rust/occt-parametric-core/tests/quantity.rs
+@@ -0,0 +1,6 @@
++use occt_parametric_core::quantity::LengthUnit;
++
++#[test]
++fn a_foot_is_304_8_millimeters() {
++    assert_eq!(LengthUnit::Foot.millimeter_factor(), 304.8);
++}

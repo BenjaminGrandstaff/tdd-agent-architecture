@@ -67,6 +67,8 @@ def main():
         sys.exit(e.code)
     if isinstance(result, dict) and a.step in ("grade", "replay", "run"):
         print(json.dumps({k: v for k, v in result.items() if k != "hidden_output"}, indent=2))
+        if not result["passed"]:
+            sys.exit(2 if result.get("stopped_at") else 1)
 
 
 if __name__ == "__main__":

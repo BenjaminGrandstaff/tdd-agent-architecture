@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-from . import checks, llm
+from . import checks, llm, locator
 from .core import SCHEMAS, StepError, check
 from .repo import covers
 
@@ -29,7 +29,11 @@ For each test:
   names longer than any fixed width someone might pick; if it says sorted, give the input
   unsorted.
 - file: an existing test file, or a new file in the test folder named after the source it
-  tests (test_<source>.py for Python), following the repo's naming.
+  tests (test_<source>.py for Python, tests/<module>.rs for Rust), following the repo's
+  naming. Tests can only use what the code makes public; for Rust, tests/ files see only
+  the crate's public items. To test a private Rust item, use a new src/<module>/tests.rs
+  (the pipeline declares it in src/<module>.rs; inside it, `use super::*;` reaches the
+  module's private items), unless that module already has an inline `mod tests { }`.
 - symbols: the bare names (such as greeting or list, never a signature) of the functions,
   types or commands the test uses that the change adds or changes.
 - fails_today_because: for new_behavior, the exact reason it fails before the change
@@ -64,12 +68,23 @@ def packet(run):
         f"Change request\n{cr['body']}\n",
         f"Acceptance criteria\n{json.dumps(run.read('04-criteria.json'), indent=2)}\n",
         f"Language: {', '.join(repo['languages'])}. Test framework: {repo['framework']}. "
+        + (f"Tests import the code as `{repo['import_name']}`. " if repo.get("import_name") else "")
         + (f"New test files go in {repo['test_dir']}/.\n" if repo.get("test_dir") else "\n"),
         "Files in the repo\n" + "\n".join(repo["files"][:300]) + "\n",
         "Existing test files and test setup\n" + "".join(block(root, f) for f in tests),
     ]
+    surface = locator.surface_files(run)
+    if surface:
+        parts.append("Where the change goes (from the locator)\n"
+                     + json.dumps(run.read("05-change-surface.json"), indent=2) + "\n")
     if size <= SOURCE_LIMIT:
         parts.append("Source files\n" + "".join(block(root, f) for f in sources))
+    elif surface:
+        from .agents import source_block
+        parts.append("Files the change touches (excerpts of large files)\n"
+                     + "".join(source_block(run, f) for f in surface if (root / f).exists())
+                     + "\nSignatures in those files\n" + "\n".join(
+                         f"{s['file']}:{s['line']}: {s['signature']}" for s in repo["symbols"] if s["file"] in surface))
     else:
         parts.append("Source signatures (the source is too large to include)\n"
                      + "\n".join(f"{s['file']}:{s['line']}: {s['signature']}" for s in repo["symbols"]))
@@ -107,7 +122,8 @@ def check_plan(run, plan):
             checks.target_for(run, t["file"])
         except StepError as e:
             problems.append(f"{where}: {e}")
-        if t["kind"] == "new_behavior" and not any(covers(s, t["file"]) for s in repo["source_files"]):
+        if (t["kind"] == "new_behavior" and not locator.surface_files(run)
+                and not any(covers(s, t["file"]) for s in repo["source_files"])):
             problems.append(f"{where}: no source file matches the test file's name {t['file']}, so the "
                             f"implementer would have nothing to change (sources: {', '.join(repo['source_files'])})")
         if not t.get("inputs", "").strip():

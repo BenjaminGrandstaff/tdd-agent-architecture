@@ -30,6 +30,11 @@ def is_python_script(root, path):
     return first.startswith(b"#!") and b"python" in first
 
 
+def is_rust_test_module(path):
+    """Inline Rust test modules kept in their own files: src/**/tests.rs and src/**/tests/*.rs."""
+    return path.endswith(".rs") and (Path(path).name == "tests.rs" or "/tests/" in path)
+
+
 def detect(root, files):
     """The build system and test setup, from the files. None if there is no language we know."""
     if (root / "CMakeLists.txt").exists():
@@ -39,6 +44,15 @@ def detect(root, files):
                     "test": f"ctest --test-dir {BUILD_DIR} --output-on-failure",
                     "test_one": f"ctest --test-dir {BUILD_DIR} --output-on-failure -R '^{{id}}$'"},
                 "sources": [f for f in files if f.endswith(C_SOURCES)]}
+    if (root / "Cargo.toml").exists():
+        lib = "--lib --tests" if (root / "src" / "lib.rs").exists() else "--tests"
+        return {"languages": ["Rust"], "framework": "cargo", "test_dir": "tests",
+                "commands": {"fetch": "cargo fetch --offline -q 2>/dev/null || cargo fetch -q",
+                             "build": f"cargo test --offline --no-run {lib} 2>&1",
+                             "test": f"cargo test --offline --no-fail-fast {lib} 2>&1",
+                             "test_one": "cargo test --offline --test {stem} 2>&1"},
+                "sources": [f for f in files if f.startswith("src/") and f.endswith(".rs")
+                            and not is_rust_test_module(f)]}
     python = [f for f in files if is_python_script(root, f)]
     if python:
         tests = [f for f in python if Path(f).name.startswith("test_") or Path(f).stem.endswith("_test")]
@@ -157,7 +171,8 @@ def cmake_test_targets(root):
 def symbols(root, files):
     kinds = {"function": "function", "prototype": "function", "method": "method", "member": "method",
              "class": "type", "struct": "type", "typedef": "type", "namespace": "module",
-             "variable": "constant"}
+             "variable": "constant", "constant": "constant", "enum": "type", "trait": "type",
+             "enumerator": "constant", "macro": "function"}
     result = []
     for group, extra in ((([f for f in files if "." in Path(f).name]), []),
                          (([f for f in files if "." not in Path(f).name]), ["--language-force=Python"])):
@@ -207,7 +222,15 @@ def repo_map(run):
         bootstrap, test_dir = bootstrap_pytest(run, root, files, system["sources"])
         files = tracked()
         system = detect(root, files)
-    if system["framework"] == "ctest":
+    if system["framework"] == "cargo":
+        # Dependencies are fetched once, with network; builds and tests then run offline
+        code, out = sandbox(run, system["commands"]["fetch"], settings["image"], network=True)
+        if code != 0:
+            raise StepError("cargo fetch failed:\n" + trim(out))
+        inline = [f for f in files if f.startswith("src/") and is_rust_test_module(f)]
+        targets = ([{"id": "lib", "files": inline}] if (root / "src" / "lib.rs").exists() else []) + \
+                  [{"id": f, "files": [f]} for f in files if f.startswith("tests/") and f.endswith(".rs")]
+    elif system["framework"] == "ctest":
         targets = cmake_test_targets(root)
     else:
         targets = [{"id": f, "files": [f]} for f in files
@@ -217,7 +240,12 @@ def repo_map(run):
         covering = sorted(t["id"] for t in targets if any(covers(src, f) for f in t["files"]))
         if covering:
             test_map.append({"source": src, "tests": covering, "from": "naming"})
-    repo = {"subdir": settings["subdir"], "languages": system["languages"],
+    import_name = None
+    if system["framework"] == "cargo":
+        import tomllib
+        cargo = tomllib.loads((root / "Cargo.toml").read_text())
+        import_name = (cargo.get("lib", {}).get("name") or cargo["package"]["name"]).replace("-", "_")
+    repo = {"subdir": settings["subdir"], "languages": system["languages"], "import_name": import_name,
             "framework": system["framework"], "commands": system["commands"],
             "test_dir": system.get("test_dir"), "bootstrap": bootstrap, "files": files,
             "source_files": system["sources"], "symbols": symbols(root, system["sources"]),
@@ -269,6 +297,26 @@ def parse_junit(path, root):
     return sorted(by_file.values(), key=lambda t: t["id"])
 
 
+CARGO_RUNNING = re.compile(r"^\s+Running (?:unittests )?(\S+) \(", re.M)
+CARGO_TEST = re.compile(r"^test (\S+) \.\.\. (ok|FAILED|ignored)", re.M)
+
+
+def parse_cargo(output):
+    """cargo test output, as one result per test target: lib, or tests/<name>.rs."""
+    results = []
+    parts = CARGO_RUNNING.split(output)
+    for path, body in zip(parts[1::2], parts[2::2]):
+        target = "lib" if path.startswith("src/") else path
+        failed = [name for name, status in CARGO_TEST.findall(body) if status == "FAILED"]
+        entry = {"id": target, "outcome": "failed" if failed else "passed"}
+        if failed:
+            detail = body[body.find("---- "):] if "---- " in body else body
+            entry.update(failure_kind="assertion" if re.search(r"assert|left == right|left != right", detail)
+                         else "other", output=trim(detail, 1500))
+        results.append(entry)
+    return results
+
+
 def build(run):
     """Build in the sandbox. Returns (ok, output). Languages with no build step always pass."""
     repo, image = run.read("02-repo-map.json"), run.read("00-run.json")["image"]
@@ -280,12 +328,13 @@ def build(run):
 
 def run_tests(run, target=None):
     repo, image = run.read("02-repo-map.json"), run.read("00-run.json")["image"]
-    command = (repo["commands"]["test_one"].replace("{id}", target) if target
-               else repo["commands"]["test"])
+    command = (repo["commands"]["test_one"].replace("{id}", target).replace("{stem}", Path(target).stem)
+               if target else repo["commands"]["test"])
     root = run.work / repo["subdir"]
     (root / JUNIT).unlink(missing_ok=True)
     code, out = sandbox(run, command, image)
-    tests = parse_junit(root / JUNIT, root) if repo["framework"] == "pytest" else parse_ctest(out)
+    parse = {"pytest": lambda: parse_junit(root / JUNIT, root), "cargo": lambda: parse_cargo(out)}
+    tests = parse.get(repo["framework"], lambda: parse_ctest(out))()
     return {"command": command, "exit_code": code, "tests": tests, "output": out}
 
 
@@ -298,10 +347,11 @@ def baseline(run):
     failed = [t["id"] for t in result["tests"] if t["outcome"] != "passed"]
     record = {"command": result["command"], "exit_code": result["exit_code"],
               "tests": result["tests"], "build": {"ok": True},
-              "verdict": {"accepted": not failed and bool(result["tests"]), "outcome": "baseline",
+                  "verdict": {"accepted": result["exit_code"] == 0 and not failed and bool(result["tests"]), "outcome": "baseline",
                           "reason": (f"failing before any change: {', '.join(failed)}" if failed
                                      else "no tests found" if not result["tests"]
-                                     else f"{len(result['tests'])} tests pass")}}
+                                         else f"test command exited with status {result['exit_code']}" if result["exit_code"]
+                                         else f"{len(result['tests'])} tests pass")}}
     run.write("03-baseline.json", record, "test-run")
     if not record["verdict"]["accepted"]:
         raise StepError(record["verdict"]["reason"], code=2)

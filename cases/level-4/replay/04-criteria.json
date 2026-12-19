@@ -1,0 +1,11 @@
+{
+  "criteria": [
+    {"id": "AC1", "given": "LengthUnit::Foot", "when": "its millimeter factor is read, or a length in feet is normalized", "then": "one foot is 304.8 mm"},
+    {"id": "AC2", "given": "LengthUnit::Foot", "when": "it is written to or read from a document", "then": "it is the JSON string \"foot\""},
+    {"id": "AC3", "given": "a drawing dimension or tolerance in feet", "when": "its label is made", "then": "the unit reads ft"},
+    {"id": "AC4", "given": "the document schema", "when": "the change is made", "then": "CURRENT_SCHEMA_VERSION is the next version, 187"}
+  ],
+  "assumptions": [],
+  "open_questions": [],
+  "too_broad": false
+}

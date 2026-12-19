@@ -48,6 +48,9 @@ re-run from any step.
     location.
   - Test map: which test files cover which source files, from naming conventions, and
     from coverage data where the language supports it.
+  - Built so far: CMake/CTest (C++), pytest (Python) and Cargo (Rust). For Rust, inline
+    test modules in their own files (`src/**/tests.rs`) are tests, run with the library;
+    a new `src/<module>/tests.rs` is declared in its parent module by code.
 - **No tests yet:** a Python repo with no tests gets a minimal pytest setup, committed on
   its own as `test: add a pytest setup (bootstrap)`: a `conftest.py` whose `load_script`
   fixture imports scripts (with or without `.py`), and one smoke test per script, so the
@@ -72,10 +75,14 @@ re-run from any step.
   (configurable).
 
 ### 5. Locate (code, then agent: [locator](agents/locator.md))
-- **Code:** searches the symbol index and files for the terms, names and paths in the
-  criteria, and ranks candidate files, limited to a set number.
-- **Agent:** sees only the candidates' signatures and doc comments, and picks the files
-  and symbols to change or add, per criterion.
+- **Code:** searches the source files (`git grep`) for the names in the CR and criteria
+  (code spans, `CamelCase`, `snake_case`, `CONSTANTS`) and for two-word phrases from the
+  CR spelled as code (`schema version` finds `CURRENT_SCHEMA_VERSION`), and ranks files by
+  how many names each contains, at most 12.
+- **Agent:** sees the candidates' matching lines with a little context, with no tools, and
+  picks the files and symbols to change or add, per criterion, including every place
+  that must stay in step (each `match` on an enum, version constants).
+- **Check (code):** every criterion has an entry; files exist and are not tests.
 - **Out:** `change-surface.json` ([schema](../schemas/change-surface.schema.json)).
 
 ### 6. Test plan (agent: [test planner](agents/test-planner.md))

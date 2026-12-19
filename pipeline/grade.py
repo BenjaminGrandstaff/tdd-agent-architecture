@@ -24,8 +24,9 @@ def grade(run):
     result["hidden_output"] = trim(out, 1500)
 
     ok, _ = build(run)
-    suite = run_tests(run) if ok else {"tests": []}
-    result["suite_passes"] = ok and all(t["outcome"] == "passed" for t in suite["tests"])
+    suite = run_tests(run) if ok else {"exit_code": 1, "tests": []}
+    result["suite_passes"] = (suite["exit_code"] == 0 and bool(suite["tests"])
+                             and all(t["outcome"] == "passed" for t in suite["tests"]))
 
     # Tests matter: with the green commits reverted, the run's own tests must fail again
     log = run.git("log", "--format=%H %s", f"{case['commit']}..HEAD").splitlines()

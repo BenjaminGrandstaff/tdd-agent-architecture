@@ -1,5 +1,6 @@
 """Shared pieces: the run folder, schema checks, and running commands in the sandbox."""
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -61,16 +62,28 @@ def trim(text, limit=OUTPUT_LIMIT):
     return f"{text[:half]}\n[... {len(text) - limit} characters cut ...]\n{text[-half:]}"
 
 
-def sandbox(run, command, image, timeout=600):
-    """Run a shell command in a throwaway container with no network, in the repo's
-    subfolder. Returns (exit code, combined output)."""
+CACHE_ROOT = Path(os.environ.get("TDD_CACHE", Path.home() / ".cache" / "tdd-pipeline"))
+
+
+def image_mounts(run, image):
+    """Caches an image needs: Rust gets the shared crate cache and a build folder per run."""
+    if image == "tdd-rust":
+        (CACHE_ROOT / "cargo").mkdir(parents=True, exist_ok=True)
+        (run.path / "target").mkdir(exist_ok=True)
+        return ["-v", f"{CACHE_ROOT / 'cargo'}:/cargo:z", "-v", f"{run.path / 'target'}:/work-target:Z"]
+    return []
+
+
+def sandbox(run, command, image, timeout=900, network=False):
+    """Run a shell command in a throwaway container, with no network unless asked, in the
+    repo's subfolder. Returns (exit code, combined output)."""
     settings = run.read("00-run.json")
-    mounts = ["-v", f"{run.work}:/work:Z"]
+    mounts = ["-v", f"{run.work}:/work:Z", *image_mounts(run, image)]
     if settings.get("case_dir"):
         mounts += ["-v", f"{settings['case_dir']}:/case:ro,Z"]
     rel = settings.get("subdir", "")
     try:
-        p = subprocess.run(["podman", "run", "--rm", "--network", "none", *mounts,
+        p = subprocess.run(["podman", "run", "--rm", *([] if network else ["--network", "none"]), *mounts,
                             "-w", f"/work/{rel}".rstrip("/"), image, "sh", "-c", command],
                            capture_output=True, text=True, timeout=timeout)
         return p.returncode, p.stdout + p.stderr

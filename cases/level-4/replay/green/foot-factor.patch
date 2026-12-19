@@ -1,0 +1,57 @@
+diff --git a/rust/occt-parametric-core/src/document.rs b/rust/occt-parametric-core/src/document.rs
+index 3c657d34..c8b1a4d6 100644
+--- a/rust/occt-parametric-core/src/document.rs
++++ b/rust/occt-parametric-core/src/document.rs
+@@ -23,7 +23,7 @@ pub struct GenerationRecord {
+     pub last_error: Option<String>,
+ }
+ 
+-pub const CURRENT_SCHEMA_VERSION: u32 = 186;
++pub const CURRENT_SCHEMA_VERSION: u32 = 187;
+ 
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+ pub struct ModelDocument {
+diff --git a/rust/occt-parametric-core/src/drawing/dimensions.rs b/rust/occt-parametric-core/src/drawing/dimensions.rs
+index bf2997cd..70533b89 100644
+--- a/rust/occt-parametric-core/src/drawing/dimensions.rs
++++ b/rust/occt-parametric-core/src/drawing/dimensions.rs
+@@ -288,6 +288,7 @@ fn unit_text(unit: LengthUnit) -> &'static str {
+         LengthUnit::Centimeter => "cm",
+         LengthUnit::Meter => "m",
+         LengthUnit::Inch => "in",
++        LengthUnit::Foot => "ft",
+     }
+ }
+ 
+diff --git a/rust/occt-parametric-core/src/drawing/gdt.rs b/rust/occt-parametric-core/src/drawing/gdt.rs
+index cec1e159..3dd687fd 100644
+--- a/rust/occt-parametric-core/src/drawing/gdt.rs
++++ b/rust/occt-parametric-core/src/drawing/gdt.rs
+@@ -326,6 +326,7 @@ fn number(frame: &DrawingFeatureControlFrame) -> Result<String, ModelError> {
+         LengthUnit::Centimeter => "cm",
+         LengthUnit::Meter => "m",
+         LengthUnit::Inch => "in",
++        LengthUnit::Foot => "ft",
+     };
+     Ok(format!("{text} {unit}"))
+ }
+diff --git a/rust/occt-parametric-core/src/quantity.rs b/rust/occt-parametric-core/src/quantity.rs
+index 23275068..e8b61c63 100644
+--- a/rust/occt-parametric-core/src/quantity.rs
++++ b/rust/occt-parametric-core/src/quantity.rs
+@@ -16,6 +16,7 @@ pub enum LengthUnit {
+     Centimeter,
+     Meter,
+     Inch,
++    Foot,
+ }
+ 
+ impl LengthUnit {
+@@ -25,6 +26,7 @@ impl LengthUnit {
+             Self::Centimeter => 10.0,
+             Self::Meter => 1_000.0,
+             Self::Inch => 25.4,
++            Self::Foot => 304.8,
+         }
+     }
+ }

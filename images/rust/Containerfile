@@ -1,0 +1,5 @@
+# Build and test environment for Rust cases. Dependencies are fetched into a cache
+# before the run (with network), then builds and tests run offline.
+FROM docker.io/library/rust:1-slim
+ENV CARGO_HOME=/cargo CARGO_TARGET_DIR=/work-target CARGO_TERM_COLOR=never
+WORKDIR /work

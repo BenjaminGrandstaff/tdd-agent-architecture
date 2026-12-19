@@ -47,16 +47,20 @@ then tested at several levels of complexity before code is written for each step
 | [`cases/`](cases/) | Evaluation cases: the CR, hidden tests, reference solution, replayed agent work and bad edits |
 | [`tests/`](tests/) | Tests of the deterministic steps on the cases, with no model; run in CI |
 
-## Running level 1
+## Running the cases
 
-Needs Python 3.12+ and podman. Every build and test runs in a container with no network.
+Needs Python 3.12+, Podman and Universal Ctags. Builds and tests run in containers with no
+network. For Rust, Cargo dependencies are fetched before the baseline.
 
 ```sh
 podman build -t tdd-cpp images/cpp
 podman build -t tdd-python images/python
+podman build -t tdd-rust images/rust
 python -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
 .venv/bin/python -m pipeline replay --run runs/l1 --case cases/level-1   # whole case, agents replayed
 .venv/bin/python -m pipeline run --run runs/l1a --case cases/level-1     # planner, test writer, implementer are real agents
+.venv/bin/python -m pipeline replay --run runs/l4-replay --case cases/level-4
+.venv/bin/python -m pipeline run --run runs/l4-live --case cases/level-4
 .venv/bin/python -m pytest tests                                         # checks and retries, no model needed
 ```
 
@@ -66,6 +70,13 @@ Token use per call goes to `runs/<run>/usage.jsonl`. Set `TDD_MODEL` or `TDD_EFF
 change the model or effort. `replay` stands in for the agents with hand-written work from `cases/level-1/replay/`, so
 the code steps are tested before any model is involved. Each step writes its file to the
 run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
+
+The [Jenkinsfile](Jenkinsfile) runs in Jenkins on k3s (see
+[k3s-jenkins](https://github.com/BenjaminGrandstaff/k3s-jenkins)) in a Podman pod: it builds
+the three images and runs the schema check and the code-only tests for every level, with
+no credentials. Ticking `RUN_AGENTS` also runs the cases with real agents; that needs a
+Jenkins "Secret text" credential named `anthropic-api-key`, billed to that key.
+`tools/summary.py runs` prints each run's result, calls and tokens.
 
 ## Status
 
@@ -91,5 +102,10 @@ run folder (`runs/l1/`), and the working copy is in `runs/l1/work/`.
   when it should: a vague CR at the analyst (3 of 3), failing tests at the baseline, and
   a CR the code already meets after planning (3 of 3, after finding 22). With the real
   analyst, levels 1-3 still pass.
-- **Next:** level 4 (a large, unfamiliar repo), where finding files by name will not be
-  enough, so it needs the locator agent and a CR chosen with the repo's owner.
+- **Level 4 and the locator: done.** A foot length unit in a 132-file Rust crate: the
+  enum, both drawing label functions and the schema version. With every agent real, the
+  last 3 of 3 runs pass, and the locator found the four files the reference changes in
+  every run. It took four changes, all general: the test writer sees the definitions of
+  the types it uses and the crate's import name; a test of a private function goes in a
+  new `src/<module>/tests.rs`; and a guard test that cannot be written is dropped
+  rather than failing the run (findings 24-26).
