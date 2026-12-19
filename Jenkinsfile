@@ -84,7 +84,7 @@ spec:
     }
     stage('Code tests') {
       steps { sh 'python3 -m pytest -v --junitxml=pytest.xml tests' }
-      post { always { junit 'pytest.xml' } }
+      post { always { archiveArtifacts artifacts: 'pytest.xml', allowEmptyArchive: true } }
     }
     stage('Agent runs') {
       when { expression { params.RUN_AGENTS } }
