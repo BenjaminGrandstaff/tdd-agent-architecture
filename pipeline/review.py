@@ -23,7 +23,9 @@ Judge against the criteria, not against taste or style:
   false, with a note, if no test really checks it, even if the plan claims one does.
 - List as unrequested any behavior the diff adds or changes that no criterion asks for
   and that is not needed to meet one (a new option, a changed default, an extra output).
-  Do not list refactors with no behavior change, or tests.
+  Do not list refactors with no behavior change, or tests. A small fallback for a case
+  the CR never mentions (a library call returning nothing, an empty list) is not
+  unrequested behavior: mention it in the summary instead.
 - The code checks list "untested changes": parts of the source diff that, undone one at a
   time, leave every test passing. Decide each, by its number:
   - "no_behavior": it changes no behavior (a comment, formatting, a name, a log line).
@@ -127,7 +129,7 @@ def code_checks(run):
     files = source_files(run)
 
     greens = [l.split()[0] for l in run.git("log", "--format=%H %s", f"{base_commit(run)}..HEAD").splitlines()
-              if l.split(" ", 1)[1].startswith("feat:")]
+              if l.split(" ", 1)[1].startswith(("feat:", "refactor:"))]
     touched = sorted({f for g in greens for f in run.git("show", "--name-only", "--format=", g).split()
                       if f.startswith(pre) and checks.is_test_file(run, f[len(pre):])})
     allowed = set()
@@ -199,7 +201,7 @@ def verdict(results, reply):
     if not results["suite_passes"]:
         reasons.append("the suite does not pass")
     if not results["tests_untouched_by_green"]:
-        reasons.append("a green step changed tests: " + ", ".join(results["test_files_changed_by_green"]))
+        reasons.append("a green or refactor step changed tests: " + ", ".join(results["test_files_changed_by_green"]))
     if results["files_outside_surface"]:
         reasons.append("files changed outside the change surface: " + ", ".join(results["files_outside_surface"]))
     for c in reply["criteria"]:

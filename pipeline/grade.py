@@ -30,7 +30,8 @@ def grade(run):
 
     # Tests matter: with the green commits reverted, the run's own tests must fail again
     log = run.git("log", "--format=%H %s", f"{case['commit']}..HEAD").splitlines()
-    greens = [line.split()[0] for line in log if line.split(" ", 1)[1].startswith("feat:")]
+    # Refactor commits sit on top of the green ones, so they are reverted with them
+    greens = [line.split()[0] for line in log if line.split(" ", 1)[1].startswith(("feat:", "refactor:"))]
     reds = [line for line in log if " (red)" in line]
     result["red_commits"], result["green_commits"] = len(reds), len(greens)
     if greens:
@@ -47,5 +48,11 @@ def grade(run):
     # In scope: files changed compared with the case's commit
     result["files_changed"] = run.git("diff", "--name-only", case["commit"], "HEAD").split()
     result["passed"] = all([result["hidden_tests_pass"], result["suite_passes"], result["tests_matter"]])
+    if case.get("duplicated_text"):     # refactor cases: the repeated code is there once
+        found = run.git("grep", "-c", "-F", case["duplicated_text"], "--",
+                        run.read("00-run.json")["subdir"] or ".", check=False)
+        count = sum(int(l.rsplit(":", 1)[1]) for l in found.splitlines() if l)
+        result["duplicated_text_count"] = count
+        result["passed"] = result["passed"] and count <= 1
     run.write("12-grade.json", result)
     return result

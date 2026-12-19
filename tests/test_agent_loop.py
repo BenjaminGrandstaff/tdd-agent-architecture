@@ -35,6 +35,8 @@ def scripted(monkeypatch):
     def install(replies):
         def fake(run, agent, system, packet, schema, label=""):
             calls.append({"agent": agent, "label": label, "packet": packet})
+            if agent == "refactorer":
+                return {"edits": [], "note": "scripted: already clean"}
             if agent == "reviewer":     # passes every criterion, by the first planned test
                 first = run.read("06-test-plan.json")["tests"][0]["id"]
                 return {"criteria": [{"criterion": c["id"], "covered": True, "by_tests": [first], "note": ""}

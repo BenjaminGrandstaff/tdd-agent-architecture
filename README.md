@@ -115,3 +115,8 @@ Jenkins "Secret text" credential named `anthropic-api-key`, billed to that key.
   verdict. It passed 6 of 6 real runs that should pass, and failed 6 of 6 runs with
   unrequested behavior, including one only the agent could see (findings 27 and 28).
   About $0.05-0.13 per review.
+- **Refactorer: done.** After green, it tidies only the lines the run changed; code keeps
+  its edits only if the build and suite still pass, and the review then checks the
+  result. It removed a duplicated overload in 3 of 3 runs, and on six real runs it left
+  four alone and made two small renames, all still passing review and grading
+  (findings 29 and 30). About $0.02-0.06 per run. Every agent in the design is now built.

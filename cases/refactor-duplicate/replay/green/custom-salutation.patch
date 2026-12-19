@@ -1,0 +1,25 @@
+diff --git a/example/src/greeting.cpp b/example/src/greeting.cpp
+index e943255..5e8611f 100644
+--- a/example/src/greeting.cpp
++++ b/example/src/greeting.cpp
+@@ -4,6 +4,10 @@ std::string greeting(std::string_view name) {
+     return "Hello, " + std::string(name.empty() ? "world" : name) + "!";
+ }
+ 
++std::string greeting(std::string_view name, std::string_view salutation) {
++    return std::string(salutation) + ", " + std::string(name.empty() ? "world" : name) + "!";
++}
++
+ std::string compiler_description() {
+ #if defined(_MSC_VER)
+     return "MSVC " + std::to_string(_MSC_VER);
+diff --git a/example/src/greeting.h b/example/src/greeting.h
+index c3f1d49..1002e87 100644
+--- a/example/src/greeting.h
++++ b/example/src/greeting.h
+@@ -3,4 +3,5 @@
+ #include <string_view>
+ 
+ std::string greeting(std::string_view name);
++std::string greeting(std::string_view name, std::string_view salutation);
+ std::string compiler_description();

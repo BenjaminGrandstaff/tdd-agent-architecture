@@ -20,12 +20,13 @@ import sys
 from pathlib import Path
 
 from . import agents, checks, grade, repo, replay, review
+from . import refactor as refactorer
 from .core import Run, StepError
 
 
-def replay_case(run, case_dir, replay_name="replay", real_review=False):
+def replay_case(run, case_dir, replay_name="replay", real_review=False, real_refactor=False):
     """Every step for a case, with agent steps replayed from hand-written files; with
-    real_review, the reviewer is the real agent."""
+    real_refactor or real_review, that agent is the real one."""
     replay_dir = Path(case_dir) / replay_name
     repo.intake(run, case_dir)
     repo.repo_map(run)
@@ -44,6 +45,9 @@ def replay_case(run, case_dir, replay_name="replay", real_review=False):
     log = {t["id"]: {"outcome": run.read(f"07-red/{t['id']}.json")["verdict"]["outcome"]}
            for t in run.read("06-test-plan.json")["tests"]}
     run.write("09-attempts.json", log)
+    edits = replay_dir / "09-refactor.json"
+    if real_refactor or edits.exists():   # without either, no refactor step
+        refactorer.refactor(run, None if real_refactor else json.loads(edits.read_text()))
     reply = replay_dir / "10-review.json"
     if real_review or reply.exists():   # without either, no review step
         try:
@@ -57,13 +61,15 @@ def replay_case(run, case_dir, replay_name="replay", real_review=False):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", choices=["intake", "repo-map", "baseline", "red", "green", "review", "grade", "replay", "run"])
+    p.add_argument("step", choices=["intake", "repo-map", "baseline", "red", "green", "refactor", "review", "grade", "replay", "run"])
     p.add_argument("--run", required=True)
     p.add_argument("--case")
     p.add_argument("--test")
     p.add_argument("--replay-plan", action="store_true")
     p.add_argument("--replay-criteria", action="store_true")
     p.add_argument("--real-review", action="store_true", help="replay: the reviewer is the real agent")
+    p.add_argument("--real-refactor", action="store_true", help="replay: the refactorer is the real agent")
+    p.add_argument("--no-refactor", action="store_true", help="run: skip the refactor step")
     a = p.parse_args()
     run = Run(a.run)
     try:
@@ -72,10 +78,12 @@ def main():
                   "baseline": lambda: repo.baseline(run),
                   "red": lambda: checks.check_red(run, a.test),
                   "green": lambda: checks.check_green(run, a.test),
+                  "refactor": lambda: refactorer.refactor(run),
                   "review": lambda: review.review(run),
                   "grade": lambda: grade.grade(run),
-                  "replay": lambda: replay_case(run, a.case, real_review=a.real_review),
-                  "run": lambda: agents.run_case(run, a.case, a.replay_plan, a.replay_criteria)}[a.step]()
+                  "replay": lambda: replay_case(run, a.case, real_review=a.real_review, real_refactor=a.real_refactor),
+                  "run": lambda: agents.run_case(run, a.case, a.replay_plan, a.replay_criteria,
+                                                 refactor=not a.no_refactor)}[a.step]()
     except StepError as e:
         print(f"{a.step}: {'stopped' if e.code == 2 else 'failed'}: {e}", file=sys.stderr)
         sys.exit(e.code)

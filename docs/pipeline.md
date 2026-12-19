@@ -127,8 +127,12 @@ For the next planned test:
 Steps 7 and 8 repeat for each planned test, in plan order.
 
 ### 9. Refactor (agent: [refactorer](agents/refactorer.md), optional)
-- Only with every test passing. Code checks the suite, linter and formatter after each
-  change, and reverts any change that breaks them.
+- Only with every test passing, and only the source files the run changed.
+- **Agent:** sees the run's source diff with context, and replies with edits or none.
+- **Check (code):** the build and whole suite must still pass; otherwise the edits are
+  undone and retried, and after 3 tries dropped (the step is optional). Accepted edits
+  are committed as `refactor: ...`. Grading reverts them with the green commits.
+  (No linter or formatter yet: no case's repo has one.)
 
 ### 10. Review (code, then agent: [reviewer](agents/reviewer.md))
 - **Code:** the full suite, no test files changed by green steps, no files changed
