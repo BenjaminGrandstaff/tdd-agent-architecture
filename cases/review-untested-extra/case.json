@@ -1,0 +1,13 @@
+{
+  "id": "review-untested-extra",
+  "level": 5,
+  "title": "Review: an untested extra change",
+  "note": "The fix also changes compiler_description(), which nothing asked for and no test checks. Code finds it untested; the reviewer must call it unrequested.",
+  "repo": "https://github.com/BenjaminGrandstaff/jenkins-windows-agent.git",
+  "commit": "91e89069869d96d54a3730ce9bc075e5ad9dbe8c",
+  "subdir": "example",
+  "image": "tdd-cpp",
+  "expected_outcome": "stop",
+  "expected_stop": "review",
+  "replay_only": "Agents up to green are replayed from replay/; run with: pipeline replay --real-review"
+}

@@ -1,0 +1,27 @@
+diff --git a/example/src/greeting.cpp b/example/src/greeting.cpp
+index e943255..eb138c2 100644
+--- a/example/src/greeting.cpp
++++ b/example/src/greeting.cpp
+@@ -1,7 +1,9 @@
+ #include "greeting.h"
+ 
+-std::string greeting(std::string_view name) {
+-    return "Hello, " + std::string(name.empty() ? "world" : name) + "!";
++std::string greeting(std::string_view name, std::string_view salutation) {
++    while (!name.empty() && name.front() == ' ') name.remove_prefix(1);
++    while (!name.empty() && name.back() == ' ') name.remove_suffix(1);
++    return std::string(salutation) + ", " + std::string(name.empty() ? "world" : name) + "!";
+ }
+ 
+ std::string compiler_description() {
+diff --git a/example/src/greeting.h b/example/src/greeting.h
+index c3f1d49..d0adce0 100644
+--- a/example/src/greeting.h
++++ b/example/src/greeting.h
+@@ -2,5 +2,5 @@
+ #include <string>
+ #include <string_view>
+ 
+-std::string greeting(std::string_view name);
++std::string greeting(std::string_view name, std::string_view salutation = "Hello");
+ std::string compiler_description();

@@ -52,6 +52,7 @@ planned tests pass before any change).
 | 3 | Yes ([`cases/level-3`](../cases/level-3)) | Pass; pytest set up in `scaler/tests/` | Planner, test writer and implementer: 3 of 3 runs pass, every attempt accepted first time, after letting the implementer edit the same-named `.env` file (finding 16). Test writer about 4,600 input tokens per call, implementer about 11,000, planner about 9,600 |
 | 4 | Yes ([`cases/level-4`](../cases/level-4)) | Cargo baseline, file search, red and green replay, and hidden tests pass | 3 of 3 after findings 24-26 (runs before them: 2 pass, 3 fail on tests that would not build, 1 stopped at a usage limit). The locator picked the reference's four files in every run |
 | 5 | Yes: [vague CR](../cases/level-5-vague), [red baseline](../cases/level-5-red-baseline), [already met](../cases/level-5-already-met) | Red baseline stops at the baseline, with no model | Vague CR: 3 of 3 stop at the analyst. Already met: 3 of 3 stop, after finding 22 (2 of 3 before) |
+| Review | Yes: [untested extra](../cases/review-untested-extra), [extra inside the feature](../cases/review-hidden-extra), level 1 with up to green replayed | Code finds the untested extra and not the hidden one; the verdict follows the reviewer's answers (`tests/test_review.py`) | Both bad cases: 3 of 3 fail review for the right reason. Six real passing runs (levels 1-4): 6 of 6 pass review |
 
 ## Order of work
 

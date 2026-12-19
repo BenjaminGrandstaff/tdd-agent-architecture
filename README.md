@@ -109,3 +109,9 @@ Jenkins "Secret text" credential named `anthropic-api-key`, billed to that key.
   the types it uses and the crate's import name; a test of a private function goes in a
   new `src/<module>/tests.rs`; and a guard test that cannot be written is dropped
   rather than failing the run (findings 24-26).
+- **Reviewer: done.** Code checks the finished change, including undoing each part of
+  the source diff to find changes no test needs; the reviewer agent then checks each
+  criterion is really tested and nothing unrequested was added, and code sets the
+  verdict. It passed 6 of 6 real runs that should pass, and failed 6 of 6 runs with
+  unrequested behavior, including one only the agent could see (findings 27 and 28).
+  About $0.05-0.13 per review.

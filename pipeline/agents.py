@@ -344,7 +344,7 @@ def run_case(run, case_dir, replay_plan=False, replay_criteria=False):
     as real agents (the replay flags use the case's hand-written criteria or plan).
     A step that stops for a person (exit 2) ends the run with 11-stop.json, which grading
     compares with the case's expected stop."""
-    from . import analyst, planner
+    from . import analyst, planner, review
     replay_dir = Path(case_dir) / "replay"
     step = "intake"
     try:
@@ -378,6 +378,8 @@ def run_case(run, case_dir, replay_plan=False, replay_criteria=False):
             step = "already-met"
             raise StepError("every planned test passes without any change: the CR looks "
                             "already met", code=2)
+        step = "review"
+        review.review(run)
     except StepError as e:
         if e.code != 2:
             raise

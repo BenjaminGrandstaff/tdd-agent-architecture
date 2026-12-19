@@ -1,0 +1,34 @@
+diff --git a/example/src/greeting.cpp b/example/src/greeting.cpp
+index e943255..a7b8a9a 100644
+--- a/example/src/greeting.cpp
++++ b/example/src/greeting.cpp
+@@ -1,7 +1,7 @@
+ #include "greeting.h"
+ 
+-std::string greeting(std::string_view name) {
+-    return "Hello, " + std::string(name.empty() ? "world" : name) + "!";
++std::string greeting(std::string_view name, std::string_view salutation) {
++    return std::string(salutation) + ", " + std::string(name.empty() ? "world" : name) + "!";
+ }
+ 
+ std::string compiler_description() {
+@@ -10,7 +10,7 @@ std::string compiler_description() {
+ #elif defined(__clang__)
+     return "Clang " __clang_version__;
+ #elif defined(__GNUC__)
+-    return "GCC " __VERSION__;
++    return "GCC " __VERSION__ " (C++20)";
+ #else
+     return "an unknown compiler";
+ #endif
+diff --git a/example/src/greeting.h b/example/src/greeting.h
+index c3f1d49..d0adce0 100644
+--- a/example/src/greeting.h
++++ b/example/src/greeting.h
+@@ -2,5 +2,5 @@
+ #include <string>
+ #include <string_view>
+ 
+-std::string greeting(std::string_view name);
++std::string greeting(std::string_view name, std::string_view salutation = "Hello");
+ std::string compiler_description();

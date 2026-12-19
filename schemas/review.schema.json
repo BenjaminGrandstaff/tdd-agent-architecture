@@ -2,27 +2,68 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/BenjaminGrandstaff/tdd-agent-architecture/schemas/review.schema.json",
   "title": "review",
-  "description": "Review from code checks and the reviewer (step 10).",
+  "description": "Review from code checks and the reviewer (step 10). Code sets the verdict from both.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
     "checks": {
       "type": "object",
       "additionalProperties": false,
+      "description": "Code checks of the finished change",
       "properties": {
         "suite_passes": {
           "type": "boolean"
         },
-        "lint_passes": {
-          "type": "boolean"
-        },
-        "changed_lines_covered_pct": {
-          "type": "number"
-        },
         "tests_untouched_by_green": {
           "type": "boolean"
         },
+        "test_files_changed_by_green": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "files_outside_surface": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source_changes": {
+          "type": "integer",
+          "description": "Parts (hunks) of the source diff"
+        },
+        "untested_changes": {
+          "type": "array",
+          "description": "Parts of the source diff that, undone one at a time, leave every test passing",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "lines",
+              "diff"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "lines": {
+                "type": "string"
+              },
+              "diff": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "new_behavior_already_passing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dropped_guards": {
           "type": "array",
           "items": {
             "type": "string"
@@ -31,10 +72,13 @@
       },
       "required": [
         "suite_passes",
-        "lint_passes",
-        "changed_lines_covered_pct",
         "tests_untouched_by_green",
-        "files_outside_surface"
+        "test_files_changed_by_green",
+        "files_outside_surface",
+        "source_changes",
+        "untested_changes",
+        "new_behavior_already_passing",
+        "dropped_guards"
       ]
     },
     "criteria": {
@@ -82,12 +126,50 @@
     },
     "summary": {
       "type": "string"
+    },
+    "untested": {
+      "type": "array",
+      "description": "The reviewer's decision on each untested change",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "change",
+          "kind",
+          "why"
+        ],
+        "properties": {
+          "change": {
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "no_behavior",
+              "needed",
+              "unrequested",
+              "needs_test"
+            ]
+          },
+          "why": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Why the verdict is fail; empty for pass"
     }
   },
   "required": [
     "checks",
     "criteria",
     "unrequested_changes",
-    "verdict"
+    "untested",
+    "verdict",
+    "reasons"
   ]
 }

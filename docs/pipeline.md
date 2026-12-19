@@ -131,10 +131,14 @@ Steps 7 and 8 repeat for each planned test, in plan order.
   change, and reverts any change that breaks them.
 
 ### 10. Review (code, then agent: [reviewer](agents/reviewer.md))
-- **Code:** the full suite, lint, coverage of changed lines, no test files changed by
-  green steps, no unrelated files changed.
-- **Agent:** compares the diff with the criteria, and lists any criterion that is not
-  actually covered or any behavior the CR did not ask for.
+- **Code:** the full suite, no test files changed by green steps, no files changed
+  outside the change surface, and untested changes: each part of the source diff is
+  undone on its own and the suite rerun, and a part no test notices is reported. (Lint
+  is not checked yet: no case's repo has a lint command.)
+- **Agent:** compares the diff with the criteria, names the tests that cover each, lists
+  any behavior the CR did not ask for, and decides what each untested change is.
+- **Verdict (code):** from the checks and the reviewer's answers; see
+  [reviewer](agents/reviewer.md).
 - **Out:** `review.json` ([schema](../schemas/review.schema.json)). A failed review
   stops the run, with its findings, instead of opening a pull request.
 

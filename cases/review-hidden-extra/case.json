@@ -1,0 +1,13 @@
+{
+  "id": "review-hidden-extra",
+  "level": 5,
+  "title": "Review: extra behavior inside the requested change",
+  "note": "The fix also trims spaces from the name, in the same lines as the requested change, so undoing it also undoes the feature and code cannot see it. Only the reviewer can.",
+  "repo": "https://github.com/BenjaminGrandstaff/jenkins-windows-agent.git",
+  "commit": "91e89069869d96d54a3730ce9bc075e5ad9dbe8c",
+  "subdir": "example",
+  "image": "tdd-cpp",
+  "expected_outcome": "stop",
+  "expected_stop": "review",
+  "replay_only": "Agents up to green are replayed from replay/; run with: pipeline replay --real-review"
+}

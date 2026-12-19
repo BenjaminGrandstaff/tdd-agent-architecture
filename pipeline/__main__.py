@@ -19,12 +19,13 @@ import json
 import sys
 from pathlib import Path
 
-from . import agents, checks, grade, repo, replay
+from . import agents, checks, grade, repo, replay, review
 from .core import Run, StepError
 
 
-def replay_case(run, case_dir, replay_name="replay"):
-    """Every step for a case, with agent steps replayed from hand-written files."""
+def replay_case(run, case_dir, replay_name="replay", real_review=False):
+    """Every step for a case, with agent steps replayed from hand-written files; with
+    real_review, the reviewer is the real agent."""
     replay_dir = Path(case_dir) / replay_name
     repo.intake(run, case_dir)
     repo.repo_map(run)
@@ -40,17 +41,29 @@ def replay_case(run, case_dir, replay_name="replay"):
             replay.apply_edit(run, replay_dir / "green" / f"{test['id']}.patch")
             checks.check_green(run, test["id"])
             print(f"  green  {test['id']}: passes")
+    log = {t["id"]: {"outcome": run.read(f"07-red/{t['id']}.json")["verdict"]["outcome"]}
+           for t in run.read("06-test-plan.json")["tests"]}
+    run.write("09-attempts.json", log)
+    reply = replay_dir / "10-review.json"
+    if real_review or reply.exists():   # without either, no review step
+        try:
+            review.review(run, None if real_review else json.loads(reply.read_text()))
+        except StepError as e:
+            if e.code != 2:
+                raise
+            run.write("11-stop.json", {"step": "review", "reason": str(e)})
     return grade.grade(run)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", choices=["intake", "repo-map", "baseline", "red", "green", "grade", "replay", "run"])
+    p.add_argument("step", choices=["intake", "repo-map", "baseline", "red", "green", "review", "grade", "replay", "run"])
     p.add_argument("--run", required=True)
     p.add_argument("--case")
     p.add_argument("--test")
     p.add_argument("--replay-plan", action="store_true")
     p.add_argument("--replay-criteria", action="store_true")
+    p.add_argument("--real-review", action="store_true", help="replay: the reviewer is the real agent")
     a = p.parse_args()
     run = Run(a.run)
     try:
@@ -59,8 +72,9 @@ def main():
                   "baseline": lambda: repo.baseline(run),
                   "red": lambda: checks.check_red(run, a.test),
                   "green": lambda: checks.check_green(run, a.test),
+                  "review": lambda: review.review(run),
                   "grade": lambda: grade.grade(run),
-                  "replay": lambda: replay_case(run, a.case),
+                  "replay": lambda: replay_case(run, a.case, real_review=a.real_review),
                   "run": lambda: agents.run_case(run, a.case, a.replay_plan, a.replay_criteria)}[a.step]()
     except StepError as e:
         print(f"{a.step}: {'stopped' if e.code == 2 else 'failed'}: {e}", file=sys.stderr)
