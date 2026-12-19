@@ -42,7 +42,11 @@ def metrics(run_dir):
                         "retries": sum(n - 1 for n in a["tasks"].values()),
                         "models": sorted(m for m in a["models"] if m)}
                  for name, a in agents.items()}
-    return {"run": str(run_dir), "case": grade.get("case") or Path(settings["case_dir"]).name,
+    try:
+        shown = str(run_dir.resolve().relative_to(ROOT))
+    except ValueError:
+        shown = run_dir.name
+    return {"run": shown, "case": grade.get("case") or Path(settings["case_dir"]).name,
             "config": next((u.get("config") for u in usage if u.get("config")), "default"),
             "passed": bool(grade.get("passed")), "stopped_at": grade.get("stopped_at"),
             "hidden_tests_pass": grade.get("hidden_tests_pass"),
@@ -85,9 +89,16 @@ def main():
                 subprocess.run([sys.executable, "-m", "pipeline", "run", "--run", str(run),
                                 "--case", str(ROOT / "cases" / case)], cwd=ROOT, env=env,
                                stdout=f, stderr=subprocess.STDOUT)
-            if not (run / "12-grade.json").exists():   # crashed or hit a limit: not data
+            if not (run / "12-grade.json").exists():   # crashed: not data
                 print(f"{case} {n}: no grade, see {log}", flush=True)
                 continue
+            stop = json.loads((run / "11-stop.json").read_text()) if (run / "11-stop.json").exists() else {}
+            if "usage limit" in stop.get("reason", ""):
+                # Cut off by the account's limit: not data. Moved aside, so the next sweep reruns it
+                aside = ROOT / "runs" / "evals" / "_cut-off" / name / f"{case}-{n}"
+                aside.parent.mkdir(parents=True, exist_ok=True)
+                run.rename(aside.with_name(f"{aside.name}-{len(list(aside.parent.iterdir()))}"))
+                sys.exit(f"{case} {n}: stopped by the usage limit; rerun the sweep when it resets")
             row = metrics(run)
             save(a.out, [row])
             print(f"{case} {n}: {'pass' if row['passed'] else 'FAIL'} ${row['cost']:.2f}", flush=True)

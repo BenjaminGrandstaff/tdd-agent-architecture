@@ -127,4 +127,6 @@ Jenkins "Secret text" credential named `anthropic-api-key`, billed to that key.
   trimmed (findings 31 and 32). A whole level 4 run, refactorer and reviewer included,
   costs $1.65-1.84 (was $2.76 without them); level 2 $0.89, level 3 $1.32, level 1 $0.35.
   Every run in the measurement passed. Per-agent models (`TDD_MODEL_<AGENT>`) are
-  supported, but every agent still uses the default model.
+  supported. Models are chosen by a fixed procedure ([model selection](docs/model-selection.md)):
+  the first experiment, Sonnet 5.5 for the test writer and implementer, cut cost to 65%
+  but failed level 3 twice in 3 runs, so it was rejected and every agent stays on Opus 5.5.

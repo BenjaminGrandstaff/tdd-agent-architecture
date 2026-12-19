@@ -47,9 +47,26 @@ Each runs only if the one before it was accepted, since each builds on the last 
 
 | # | Candidate | Matrix | Verdict |
 |---|---|---|---|
-| 1 | [`cheap-builders`](../config/models/cheap-builders.json): test writer and implementer on Sonnet 5.5, Opus 5.5 on retries | Levels 1-4, 3 runs each | Pending |
-| 2 | Test writer and implementer on Haiku 5.5, Opus 5.5 on retries | Levels 1-4, 3 runs each | Not run |
-| 3 | Locator and refactorer on the cheapest model accepted in 1 or 2 | Levels 1-4, 3 runs each | Not run |
+| 1 | [`cheap-builders`](../config/models/cheap-builders.json): test writer and implementer on Sonnet 5.5, Opus 5.5 on retries | Levels 1-4, 3 runs each | **Reject** ([results](../evals/exp1-cheap-builders/decision.txt)): level 3 failed 2 of 3 (baseline 0 of 3). Cost would have been 65% of baseline |
+| 2 | Test writer and implementer on Haiku 5.5, Opus 5.5 on retries | Levels 1-4, 3 runs each | Not run: 1 was rejected |
+| 3 | Locator and refactorer on the cheapest model accepted in 1 or 2 | Levels 1-4, 3 runs each | Not run: 1 was rejected |
+
+### Experiment 1 in detail
+
+Levels 1, 2 and 4 passed 3 of 3 at 61-78% of the cost. Level 3 failed twice:
+
+- The plan allowed the setting to be documented as a commented line (`#RESERVE_CPUS=2`);
+  the Sonnet implementer wrote that, while every Opus run followed the file's convention
+  of active lines, which the hidden test requires (finding 34).
+- The reviewer stopped a run because a guard test checked only the start of a message
+  the plan said to check exactly. That test was written by Opus, on the retry after
+  Sonnet's attempt was rejected; the rule counts the run as failed all the same.
+
+Where the money went: the test writer cost $0.47 per run on Opus and $0.20 on Sonnet
+first; the implementer $0.18 and $0.08. Sonnet's first replies were accepted by code as
+often as Opus's (91 of 95 test-writer tasks, 30 of 30 implementer tasks): the checks
+passed what the hidden tests and the reviewer then failed. Code acceptance alone is not
+enough evidence for a cheaper model; the hidden tests are.
 
 A change to the analyst, planner or reviewer needs a matrix that includes the cases
 built to catch their mistakes: the level 5 stop cases and the review cases.
