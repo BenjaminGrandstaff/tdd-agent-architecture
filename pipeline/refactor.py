@@ -50,7 +50,8 @@ def refactor(run, reply=None):
     retry = ""
     for attempt in range(1, agents.MAX_ATTEMPTS + 1):
         answer = reply if reply is not None else llm.call(
-            run, "refactorer", REFACTORER, packet(run, paths, retry), agents.EDITS_SCHEMA, f"attempt {attempt}")
+            run, "refactorer", REFACTORER, packet(run, paths, retry), agents.EDITS_SCHEMA, f"attempt {attempt}",
+            attempt=attempt)
         if not answer["edits"]:
             record["attempts"].append({"edits": 0, "accepted": True, "reason": answer.get("note", "")})
             break

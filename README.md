@@ -39,6 +39,7 @@ then tested at several levels of complexity before code is written for each step
 | [`docs/context.md`](docs/context.md) | How each agent's input packet is built and kept small |
 | [`docs/evaluation.md`](docs/evaluation.md) | How the design is tested, at five levels of complexity |
 | [`docs/orchestration.md`](docs/orchestration.md) | What runs the steps: a script, Jenkins on k3s, Apache NiFi or Argo |
+| [`docs/model-selection.md`](docs/model-selection.md) | How each agent's model is chosen: a fixed procedure and rule, applied by `tools/decide.py` |
 | [`docs/findings.md`](docs/findings.md) | Design changes found while refining, and the case that showed each |
 | [`schemas/`](schemas/) | JSON Schemas for the files passed between steps |
 | [`examples/`](examples/) | Step files written by hand for evaluation cases, checked against the schemas |

@@ -1,0 +1,7 @@
+{
+  "description": "Experiment 1: the test writer and implementer, whose every reply code checks, start on Sonnet 5.5 and escalate to Opus 5.5 on a retry.",
+  "agents": {
+    "test-writer": ["claude-sonnet-5-5", "claude-opus-5-5"],
+    "implementer": ["claude-sonnet-5-5", "claude-opus-5-5"]
+  }
+}

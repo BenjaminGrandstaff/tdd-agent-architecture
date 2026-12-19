@@ -253,7 +253,7 @@ def plan_as_one_test(run, test):
             "asserts": " ".join(t["asserts"] for t in same)}
 
 
-def write_test(run, test, retry):
+def write_test(run, test, retry, attempt=1):
     # Order matters for cost: what every test in the file shares comes first (cached after
     # the first call), then the test file as it is now, then this test
     together = plan_as_one_test(run, test)
@@ -264,7 +264,8 @@ def write_test(run, test, retry):
     packet = (f"{style_examples(run, test)}\n"
               f"Planned test (write this one only)\n{json.dumps(test, indent=2)}\n"
               + (f"\n{retry}" if retry else ""))
-    reply = llm.call(run, "test-writer", TEST_WRITER, packet, EDITS_SCHEMA, test["id"], shared=shared)
+    reply = llm.call(run, "test-writer", TEST_WRITER, packet, EDITS_SCHEMA, test["id"], shared=shared,
+                     attempt=attempt)
     apply_edits(run, reply["edits"], {test["file"]})
     if run.read("02-repo-map.json")["framework"] == "cargo":
         try:
@@ -273,7 +274,7 @@ def write_test(run, test, retry):
             raise EditError(str(e))
 
 
-def implement(run, test, retry):
+def implement(run, test, retry, attempt=1):
     files = surface(run, test)
     red = run.read(f"07-red/{test['id']}.json")
     failure = red.get("build", {}).get("output") or red.get("output", "")
@@ -283,7 +284,8 @@ def implement(run, test, retry):
               f"The failing test: {test['name']} ({test['id']})\nIt checks: {test['asserts']}\n\n"
               f"Why it fails now\n{trim(failure, 3000)}\n"
               + (f"\n{retry}" if retry else ""))
-    reply = llm.call(run, "implementer", IMPLEMENTER, packet, EDITS_SCHEMA, test["id"], shared=shared)
+    reply = llm.call(run, "implementer", IMPLEMENTER, packet, EDITS_SCHEMA, test["id"], shared=shared,
+                     attempt=attempt)
     apply_edits(run, reply["edits"], set(files))
 
 
@@ -326,7 +328,7 @@ def red_green(run, test, log):
     while True:
         while True:                                   # red
             red_tries += 1
-            red_retry = attempt(run, lambda: write_test(run, test, red_retry),
+            red_retry = attempt(run, lambda: write_test(run, test, red_retry, red_tries),
                                 lambda: checks.check_red(run, tid), f"07-red/{tid}.json")
             if red_retry is None:
                 break
@@ -348,7 +350,7 @@ def red_green(run, test, log):
         green_retry = None
         while True:                                   # green
             green_tries += 1
-            green_retry = attempt(run, lambda: implement(run, test, green_retry),
+            green_retry = attempt(run, lambda: implement(run, test, green_retry, green_tries),
                                   lambda: checks.check_green(run, tid), f"08-green/{tid}.json")
             log[tid]["green_attempts"] = green_tries
             if green_retry is None:

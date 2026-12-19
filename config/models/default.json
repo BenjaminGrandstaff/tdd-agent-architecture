@@ -1,0 +1,4 @@
+{
+  "description": "The models in use. Each agent has a ladder: the model for attempt 1, then 2, and so on; the last applies to later attempts. An agent not listed uses the CLI's default model (Claude Opus 5.5 here). Changed only by the procedure in docs/model-selection.md.",
+  "agents": {}
+}

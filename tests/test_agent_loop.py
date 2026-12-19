@@ -33,7 +33,7 @@ def scripted(monkeypatch):
     calls = []
 
     def install(replies):
-        def fake(run, agent, system, packet, schema, label="", shared=""):
+        def fake(run, agent, system, packet, schema, label="", shared="", attempt=1):
             calls.append({"agent": agent, "label": label, "packet": shared + packet})
             if agent == "refactorer":
                 return {"edits": [], "note": "scripted: already clean"}

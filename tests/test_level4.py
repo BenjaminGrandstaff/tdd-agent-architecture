@@ -59,7 +59,7 @@ def test_locator_retries_and_sets_edit_scope(run, monkeypatch):
     packets = []
     answers = iter([{"changes": changes[:-1]}, {"changes": changes}])
 
-    def reply(run, agent, system, packet, schema, label, shared=""):
+    def reply(run, agent, system, packet, schema, label, shared="", attempt=1):
         packets.append(packet)
         return next(answers)
 

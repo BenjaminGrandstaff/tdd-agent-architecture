@@ -2,6 +2,7 @@
 with no tools and our own system prompt, so the packet is the agent's whole context.
 Swapping in the Claude API later changes only this file."""
 import json
+from pathlib import Path
 import os
 import subprocess
 import tempfile
@@ -13,6 +14,26 @@ MODEL = os.environ.get("TDD_MODEL")            # unset: the CLI's default model
 EFFORT = os.environ.get("TDD_EFFORT")          # unset: the CLI's default effort
 
 
+CONFIG_DIR = Path(__file__).resolve().parent.parent / "config" / "models"
+
+
+def models():
+    """The model config: TDD_MODELS names a file in config/models (or a path); default.json
+    otherwise."""
+    name = os.environ.get("TDD_MODELS", "default")
+    path = Path(name) if name.endswith(".json") else CONFIG_DIR / f"{name}.json"
+    return path.stem, json.loads(path.read_text())
+
+
+def model_for(agent, attempt):
+    """TDD_MODEL_<AGENT> or TDD_MODEL override; else the config's ladder for the agent."""
+    override = setting("TDD_MODEL", agent)
+    if override:
+        return override
+    ladder = models()[1]["agents"].get(agent, [])
+    return ladder[min(attempt, len(ladder)) - 1] if ladder else None
+
+
 def setting(name, agent):
     """TDD_MODEL_TEST_WRITER (for example) overrides TDD_MODEL for one agent."""
     key = agent.upper().replace("-", "_")
@@ -20,7 +41,7 @@ def setting(name, agent):
 TIMEOUT = int(os.environ.get("TDD_AGENT_TIMEOUT", "600"))
 
 
-def call(run, agent, system, packet, schema, label="", shared=""):
+def call(run, agent, system, packet, schema, label="", shared="", attempt=1):
     """Sends one packet, returns the structured reply, and logs usage to usage.jsonl.
     shared: context that later calls repeat word for word (a run's code context, or the
     packet a retry resends). It goes in the system prompt, the one part of a claude -p
@@ -32,7 +53,7 @@ def call(run, agent, system, packet, schema, label="", shared=""):
            "--json-schema", json.dumps(schema), "--output-format", "json",
            "--no-session-persistence", "--setting-sources", "", "--strict-mcp-config",
            "--disable-slash-commands"]
-    model, effort = setting("TDD_MODEL", agent), setting("TDD_EFFORT", agent)
+    model, effort = model_for(agent, attempt), setting("TDD_EFFORT", agent)
     if model:
         cmd += ["--model", model]
     if effort:
@@ -50,7 +71,8 @@ def call(run, agent, system, packet, schema, label="", shared=""):
     except json.JSONDecodeError:
         raise StepError(f"{agent}: claude -p gave no JSON (exit {p.returncode}): {p.stderr[-500:]}")
     usage = reply.get("usage", {})
-    entry = {"agent": agent, "label": label, "model": ",".join(reply.get("modelUsage", {})),
+    entry = {"agent": agent, "label": label, "attempt": attempt, "config": models()[0],
+             "model": ",".join(reply.get("modelUsage", {})),
              "input_tokens": usage.get("input_tokens", 0),
              "cache_write_tokens": usage.get("cache_creation_input_tokens", 0),
              "cache_read_tokens": usage.get("cache_read_input_tokens", 0),

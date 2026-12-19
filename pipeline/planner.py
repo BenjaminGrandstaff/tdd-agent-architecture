@@ -179,7 +179,7 @@ def plan_tests(run):
     retry = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
         plan = llm.call(run, "test-planner", PLANNER, "Plan the tests." + retry, plan_schema(),
-                        f"attempt {attempt}", shared=base)
+                        f"attempt {attempt}", shared=base, attempt=attempt)
         try:
             problems = check_plan(run, plan)
         except StepError as e:
