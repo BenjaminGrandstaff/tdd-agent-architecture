@@ -3,7 +3,11 @@
 ACCEPT, REJECT or INSUFFICIENT with the numbers behind it. The rule is fixed here, before
 the data: change it only in a separate commit, never after seeing a result.
 
-    python tools/decide.py evals/baseline evals/exp1-cheap-builders"""
+    python tools/decide.py evals/baseline evals/exp1-cheap-builders
+    python tools/decide.py --quality-only evals/baseline evals/baseline-2   # a pipeline change
+
+--quality-only applies rule 1 alone: for a change to the pipeline itself (a prompt, a
+check), which may cost more but must not fail any case more often."""
 import collections
 import json
 import sys
@@ -39,7 +43,7 @@ def agent_table(by_case):
                 "cost_per_run": round(c["cost"] / runs, 3)} for n, c in sorted(t.items())}
 
 
-def decide(baseline, candidate):
+def decide(baseline, candidate, quality_only=False):
     reasons, notes = [], []
     cases = sorted(set(baseline) | set(candidate))
     for case in cases:
@@ -57,14 +61,15 @@ def decide(baseline, candidate):
     c_cost = sum(mean([r["cost"] for r in candidate[c]]) for c in cases)
     notes.append(f"cost over the matrix (mean per case, summed): ${b_cost:.2f} -> ${c_cost:.2f} "
                  f"({c_cost / b_cost:.0%}; must be at most {MAX_COST_RATIO:.0%})")
-    if c_cost > MAX_COST_RATIO * b_cost:
+    if c_cost > MAX_COST_RATIO * b_cost and not quality_only:
         reasons.append(f"rule 2: cost is {c_cost / b_cost:.0%} of baseline, above {MAX_COST_RATIO:.0%}")
     return ("REJECT" if reasons else "ACCEPT"), reasons, notes
 
 
 def main():
-    baseline, candidate = load(sys.argv[1]), load(sys.argv[2])
-    verdict, reasons, notes = decide(baseline, candidate)
+    args = [a for a in sys.argv[1:] if a != "--quality-only"]
+    baseline, candidate = load(args[0]), load(args[1])
+    verdict, reasons, notes = decide(baseline, candidate, "--quality-only" in sys.argv)
     print("\n".join(notes))
     print("\nper agent, baseline:", json.dumps(agent_table(baseline), indent=1))
     print("per agent, candidate:", json.dumps(agent_table(candidate), indent=1))

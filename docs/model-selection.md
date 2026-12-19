@@ -68,6 +68,25 @@ often as Opus's (91 of 95 test-writer tasks, 30 of 30 implementer tasks): the ch
 passed what the hidden tests and the reviewer then failed. Code acceptance alone is not
 enough evidence for a cheaper model; the hidden tests are.
 
+### Experiment 1b: fix the cause, then retry
+
+Registered before running. The pipeline change: the planner's asserts name exactly one
+result, following an existing file's convention, and the test writer asserts exactly
+what the plan says (finding 34). Then:
+
+1. `evals/baseline-2`: the default config on the new code, levels 1-4, 3 runs each.
+   The fix is kept only if `decide.py --quality-only evals/baseline evals/baseline-2`
+   accepts (no case fails more often than before the fix); otherwise it is reverted and
+   1b stops.
+2. `evals/exp1b-cheap-builders`: the `cheap-builders` config on the new code, levels 1-4,
+   3 runs each, decided by `decide.py evals/baseline-2 evals/exp1b-cheap-builders`, both
+   rules, as for experiment 1.
+
+| Step | Verdict |
+|---|---|
+| Fix kept (baseline-2 against baseline) | Pending |
+| 1b: cheap-builders against baseline-2 | Pending |
+
 A change to the analyst, planner or reviewer needs a matrix that includes the cases
 built to catch their mistakes: the level 5 stop cases and the review cases.
 
