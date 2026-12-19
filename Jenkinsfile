@@ -8,6 +8,8 @@
 // Each pipeline step runs in its own Podman container inside this pod. The pod settings
 // match k3s-jenkins's Podman jobs: root here is an unprivileged user on the host
 // (hostUsers: false), SYS_ADMIN applies only inside the pod, and SELinux confines it.
+// NET_ADMIN, also only inside the pod, lets Podman bring up the loopback of each
+// step's network-less container (--network none).
 pipeline {
   agent {
     kubernetes {
@@ -25,7 +27,7 @@ spec:
     args: [infinity]
     securityContext:
       runAsUser: 0
-      capabilities: {add: [SYS_ADMIN]}
+      capabilities: {add: [SYS_ADMIN, NET_ADMIN]}
     env:
     - {name: STORAGE_DRIVER, value: overlay}
     - {name: STORAGE_OPTS, value: overlay.mountopt=nodev}
