@@ -379,7 +379,7 @@ def run_case(run, case_dir, replay_plan=False, replay_criteria=False, refactor=T
     as real agents (the replay flags use the case's hand-written criteria or plan).
     A step that stops for a person (exit 2) ends the run with 11-stop.json, which grading
     compares with the case's expected stop."""
-    from . import analyst, planner, review
+    from . import analyst, planner, proof, review
     from . import refactor as refactorer
     replay_dir = Path(case_dir) / "replay"
     step = "intake"
@@ -414,6 +414,8 @@ def run_case(run, case_dir, replay_plan=False, replay_criteria=False, refactor=T
             step = "already-met"
             raise StepError("every planned test passes without any change: the CR looks "
                             "already met", code=2)
+        step = "proof"
+        proof.prove(run)
         if refactor:
             step = "refactor"
             refactorer.refactor(run)

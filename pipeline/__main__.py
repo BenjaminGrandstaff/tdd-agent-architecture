@@ -19,7 +19,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import agents, checks, grade, repo, replay, review
+from . import agents, checks, grade, proof, repo, replay, review
 from . import refactor as refactorer
 from .core import Run, StepError
 
@@ -45,6 +45,13 @@ def replay_case(run, case_dir, replay_name="replay", real_review=False, real_ref
     log = {t["id"]: {"outcome": run.read(f"07-red/{t['id']}.json")["verdict"]["outcome"]}
            for t in run.read("06-test-plan.json")["tests"]}
     run.write("09-attempts.json", log)
+    try:
+        proof.prove(run)
+    except StepError as e:
+        if e.code != 2:
+            raise
+        run.write("11-stop.json", {"step": "proof", "reason": str(e)})
+        return grade.grade(run)
     edits = replay_dir / "09-refactor.json"
     if real_refactor or edits.exists():   # without either, no refactor step
         refactorer.refactor(run, None if real_refactor else json.loads(edits.read_text()))
@@ -61,7 +68,7 @@ def replay_case(run, case_dir, replay_name="replay", real_review=False, real_ref
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("step", choices=["intake", "repo-map", "baseline", "red", "green", "refactor", "review", "grade", "replay", "run"])
+    p.add_argument("step", choices=["intake", "repo-map", "baseline", "red", "green", "proof", "refactor", "review", "grade", "replay", "run"])
     p.add_argument("--run", required=True)
     p.add_argument("--case")
     p.add_argument("--test")
@@ -78,6 +85,7 @@ def main():
                   "baseline": lambda: repo.baseline(run),
                   "red": lambda: checks.check_red(run, a.test),
                   "green": lambda: checks.check_green(run, a.test),
+                  "proof": lambda: proof.prove(run),
                   "refactor": lambda: refactorer.refactor(run),
                   "review": lambda: review.review(run),
                   "grade": lambda: grade.grade(run),

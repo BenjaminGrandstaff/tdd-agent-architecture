@@ -48,6 +48,16 @@
           "output": {
             "type": "string",
             "description": "Trimmed to this test"
+          },
+          "cases": {
+            "type": "object",
+            "description": "Outcome of each test function in this file or target, by name",
+            "additionalProperties": {
+              "enum": [
+                "passed",
+                "failed"
+              ]
+            }
           }
         },
         "required": [

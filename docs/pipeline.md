@@ -24,7 +24,8 @@ Every run writes to its own folder, one file per step, each checked against its 
 runs/<run-id>/
   01-cr.json            02-repo-map.json      03-baseline.json
   04-criteria.json      05-change-surface.json 06-test-plan.json
-  07-red/<test-id>.json 08-green/<test-id>.json
+  07-red/<test-id>.json 08-green/<test-id>.json 09-attempts.json
+  09-proof.json
   09-refactor.json      10-review.json        11-output.json
   usage.jsonl           (tokens, time and attempts per agent call)
 ```
@@ -110,6 +111,7 @@ For the next planned test:
 - A `new_behavior` test that **already passes** is accepted as `already_passing`, with
   no green step: an earlier green step covered it (in level 1, the empty-name test passes
   once the salutation exists). It is committed as `test: <test-id> (already passing)`.
+  Whether it proves anything is checked at step 8a.
 - On rejection, the failure output goes back to the agent; at most N attempts.
 - **Out:** `07-red/<test-id>.json`, and a commit `test: <test-id> (red)`.
 
@@ -125,6 +127,17 @@ For the next planned test:
 - **Out:** `08-green/<test-id>.json`, and a commit `feat: <test-id> (green)`.
 
 Steps 7 and 8 repeat for each planned test, in plan order.
+
+### 8a. Proof (code)
+- Every criterion with new-behavior tests needs one that fails without the change. A
+  test that went red at its own red step does. For the rest, code undoes the whole
+  source diff (keeping the tests and any test-module declaration), builds, runs the
+  suite once, and reads each test's outcome by its function name (pytest, cargo; CTest
+  reports only whole targets, and a target that no longer builds counts as failing).
+- A criterion whose tests all still pass is unproven: the run stops (exit 2) for a
+  person, since the criterion may already be met or its tests need other inputs.
+- **Out:** `09-proof.json`: each criterion and how it is proven, and each rerun test's
+  outcome on the original source. The reviewer gets these as facts.
 
 ### 9. Refactor (agent: [refactorer](agents/refactorer.md), optional)
 - Only with every test passing, and only the source files the run changed.

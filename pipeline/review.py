@@ -21,6 +21,9 @@ Judge against the criteria, not against taste or style:
 - For each criterion, name the tests (by id) whose assertions actually check it. A test
   covers a criterion only if it would fail if that criterion were not met. Say covered
   false, with a note, if no test really checks it, even if the plan claims one does.
+  Code has run each new-behavior test against the original source: fails_without_change
+  true is a fact, so never argue that such a test passed before the change. Judge only
+  whether its assertions check what the criterion asks.
 - List as unrequested any behavior the diff adds or changes that no criterion asks for
   and that is not needed to meet one (a new option, a changed default, an extra output).
   Do not list refactors with no behavior change, or tests. A small fallback for a case
@@ -136,8 +139,7 @@ def code_checks(run):
     for t in plan:
         allowed |= set(agents.surface(run, t))
     outside = [f for f in files if f not in allowed and not checks.only_declares_tests(run, f)]
-    already = [t["id"] for t in plan if t["kind"] == "new_behavior"
-               and log.get(t["id"], {}).get("outcome") == "already_passing"]
+    proof = run.read("09-proof.json") if run.file("09-proof.json").exists() else {}
     dropped = [tid for tid, e in log.items() if e.get("outcome") == "dropped"]
 
     parts = hunks(run, files)
@@ -147,7 +149,7 @@ def code_checks(run):
             "files_outside_surface": outside,
             "source_changes": len(parts),
             "untested_changes": untested_changes(run, parts),
-            "new_behavior_already_passing": already,
+            "unproven_criteria": proof.get("unproven", []),
             "dropped_guards": dropped}
 
 
@@ -155,9 +157,17 @@ def packet(run, results):
     cr = run.read("01-cr.json")
     criteria = run.read("04-criteria.json")
     log = run.read("09-attempts.json") if run.file("09-attempts.json").exists() else {}
-    tests = [{"id": t["id"], "criterion": t["criterion"], "kind": t["kind"], "file": t["file"],
-              "asserts": t["asserts"], "outcome": log.get(t["id"], {}).get("outcome", "?")}
-             for t in run.read("06-test-plan.json")["tests"]]
+    original = (run.read("09-proof.json")["on_original_source"]
+                if run.file("09-proof.json").exists() else {})
+
+    def entry(t):
+        e = {"id": t["id"], "criterion": t["criterion"], "kind": t["kind"], "file": t["file"],
+             "asserts": t["asserts"], "outcome": log.get(t["id"], {}).get("outcome", "?")}
+        if t["kind"] == "new_behavior":
+            e["fails_without_change"] = (e["outcome"] == "red"
+                                         or original.get(t["id"], {}).get("outcome") == "failed")
+        return e
+    tests = [entry(t) for t in run.read("06-test-plan.json")["tests"]]
     diff = run.git("diff", base_commit(run), "HEAD", "--", prefix(run) or ".")
     lines = diff.splitlines()
     if len(lines) > DIFF_LINES:
@@ -167,9 +177,11 @@ def packet(run, results):
     shown = {k: v for k, v in results.items() if k != "untested_changes"}
     return (f"Change request: {cr['title']}\n{cr['body']}\n\n"
             f"Acceptance criteria\n{json.dumps(criteria['criteria'], indent=2)}\n\n"
-            f"Planned tests and what happened to each (red: failed first, then made to pass; "
-            f"already_passing: passed with no change; guard: protects existing behavior; "
-            f"dropped: a guard that could not be written)\n{json.dumps(tests, indent=2)}\n\n"
+            f"Planned tests and what happened to each (red: failed when written, then made to "
+            f"pass; already_passing: passed when written, because an earlier test's change had "
+            f"already made it pass; guard: protects existing behavior; dropped: a guard that "
+            f"could not be written; fails_without_change: code ran the final test against the "
+            f"original source, and it fails there)\n{json.dumps(tests, indent=2)}\n\n"
             f"Code checks\n{json.dumps(shown, indent=2)}\n\n"
             f"Untested changes\n{untested}\n\n"
             f"Diff\n{diff}\n")

@@ -6,7 +6,8 @@ every run, for tools/decide.py. See docs/model-selection.md.
     python tools/sweep.py --collect runs/cost-level-1-1 runs/cost-level-1-2 --out evals/baseline
 
 Runs go in runs/evals/<out name>/<case>-<n>; results.json goes in --out, and is appended
-to, so a sweep can be resumed or topped up."""
+to, so a sweep can be resumed or topped up. A review-* case is a bad change replayed from
+its files, checked by the real reviewer (pipeline replay --real-review)."""
 import argparse
 import collections
 import json
@@ -86,7 +87,8 @@ def main():
             log = run.with_suffix(".txt")
             log.parent.mkdir(parents=True, exist_ok=True)
             with open(log, "w") as f:
-                subprocess.run([sys.executable, "-m", "pipeline", "run", "--run", str(run),
+                how = ["replay", "--real-review"] if case.startswith("review-") else ["run"]
+                subprocess.run([sys.executable, "-m", "pipeline", *how, "--run", str(run),
                                 "--case", str(ROOT / "cases" / case)], cwd=ROOT, env=env,
                                stdout=f, stderr=subprocess.STDOUT)
             if not (run / "12-grade.json").exists():   # crashed: not data

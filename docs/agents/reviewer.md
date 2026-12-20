@@ -14,12 +14,16 @@
   something no test needs: extra behavior, or behavior the tests miss. This works the
   same in every language, with no coverage tool. A line that only declares a test module
   is left out.
-- New-behavior tests that passed with no change, and guard tests that were dropped.
+- Criteria the proof step (8a) found unproven, and guard tests that were dropped.
 
 ## Input packet
 
 - The CR and criteria
-- The planned tests, with what happened to each (red, guard, already passing, dropped)
+- The planned tests, with what happened to each (red, guard, already passing, dropped),
+  and for each new-behavior test whether it fails on the original source
+  (`fails_without_change`, from step 8a). "Already passing" means an earlier test's
+  change had already made it pass when it was written; the packet once said "passed with
+  no change", and the reviewer read that as "passed before the change" (finding 35).
 - The code checks' results, with each untested change numbered
 - The diff, source and tests (at most 1,200 lines)
 

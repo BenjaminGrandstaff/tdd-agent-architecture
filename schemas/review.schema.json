@@ -57,17 +57,18 @@
             }
           }
         },
-        "new_behavior_already_passing": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
         "dropped_guards": {
           "type": "array",
           "items": {
             "type": "string"
           }
+        },
+        "unproven_criteria": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Criteria whose new-behavior tests all pass against the original source (from 09-proof.json)"
         }
       },
       "required": [
@@ -77,7 +78,7 @@
         "files_outside_surface",
         "source_changes",
         "untested_changes",
-        "new_behavior_already_passing",
+        "unproven_criteria",
         "dropped_guards"
       ]
     },

@@ -272,10 +272,13 @@ def parse_junit(path, root):
     by_file = {}
     for case in ET.parse(path).getroot().iter("testcase"):
         file = case.get("file") or (case.get("classname") or case.get("name", "")).replace(".", "/") + ".py"
-        entry = by_file.setdefault(file, {"id": file, "outcome": "passed"})
+        entry = by_file.setdefault(file, {"id": file, "outcome": "passed", "cases": {}})
         problem = case.find("failure")
         if problem is None:
             problem = case.find("error")
+        name = case.get("name", "").split("[")[0]
+        if name and entry["cases"].get(name) != "failed":
+            entry["cases"][name] = "passed" if problem is None else "failed"
         if problem is None or entry["outcome"] != "passed":
             continue
         text = " ".join(filter(None, [problem.get("message", ""), problem.text or "",
@@ -307,8 +310,11 @@ def parse_cargo(output):
     parts = CARGO_RUNNING.split(output)
     for path, body in zip(parts[1::2], parts[2::2]):
         target = "lib" if path.startswith("src/") else path
-        failed = [name for name, status in CARGO_TEST.findall(body) if status == "FAILED"]
-        entry = {"id": target, "outcome": "failed" if failed else "passed"}
+        found = CARGO_TEST.findall(body)
+        failed = [name for name, status in found if status == "FAILED"]
+        entry = {"id": target, "outcome": "failed" if failed else "passed",
+                 "cases": {name.split("::")[-1]: "failed" if status == "FAILED" else "passed"
+                           for name, status in found if status != "ignored"}}
         if failed:
             detail = body[body.find("---- "):] if "---- " in body else body
             entry.update(failure_kind="assertion" if re.search(r"assert|left == right|left != right", detail)

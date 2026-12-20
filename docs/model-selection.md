@@ -87,8 +87,32 @@ what the plan says (finding 34). Then:
 | Fix kept (baseline-2 against baseline) | **Reject** ([results](../evals/baseline-2/decision.txt)): with Opus everywhere, level 3 failed 1 of 3 (0 of 3 before). The fix is reverted, and 1b stops |
 | 1b: cheap-builders against baseline-2 | Void: it would have been ACCEPT ([results](../evals/exp1b-cheap-builders/decision.txt), 78% of the cost, the same pass rates as baseline-2), but it counted only if the fix was kept |
 
-Every level 3 failure in 1b, on either model, was the reviewer stopping a run because a
-criterion's only test passed before the change, so it proved nothing (finding 35).
+Every level 3 failure in 1b, on either model, was the reviewer stopping a run because it
+judged a criterion's only test to have passed before the change. Two of the three level 3
+review failures across experiments 1 and 1b were false alarms caused by how the packet
+described those tests (finding 35).
+
+### Pipeline change 2: proof step, then experiment 1c
+
+Registered before running. The pipeline change (finding 35): step 8a runs each
+new-behavior test against the original source and stops a run if a criterion has no test
+that fails there; the reviewer gets those outcomes as facts. Since the reviewer changed,
+the matrix adds the review cases (`review-untested-extra`, `review-hidden-extra`: the
+real reviewer on replayed bad changes, which must stop at review). The level 5 stop cases
+stop before step 8a, so this change cannot reach them. Then:
+
+1. `evals/baseline-3`: the default config on the new code, levels 1-4 and the two review
+   cases, 3 runs each. The change is kept only if
+   `decide.py --quality-only evals/baseline-r evals/baseline-3` accepts, where
+   `evals/baseline-r` is `evals/baseline` plus the earlier runs of the review cases;
+   otherwise it is reverted and the rest stops.
+2. `evals/exp1c-cheap-builders`: the `cheap-builders` config on the new code, the same
+   matrix, decided by `decide.py evals/baseline-3 evals/exp1c-cheap-builders`, both rules.
+
+| Step | Verdict |
+|---|---|
+| Change kept (baseline-3 against baseline-r) | Pending |
+| 1c: cheap-builders against baseline-3 | Pending |
 
 A change to the analyst, planner or reviewer needs a matrix that includes the cases
 built to catch their mistakes: the level 5 stop cases and the review cases.

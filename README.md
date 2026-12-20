@@ -131,3 +131,6 @@ Jenkins "Secret text" credential named `anthropic-api-key`, billed to that key.
   the first experiment, Sonnet 5.5 for the test writer and implementer, cut cost to 65%
   but failed level 3 twice in 3 runs, so it was rejected. A prompt fix for that failure also
   failed its own check (experiment 1b), so it was reverted; every agent stays on Opus 5.5.
+  Most of those level 3 failures turned out to be review false alarms caused by how the
+  pipeline described already-passing tests; a code proof step (each test run against the
+  original source) replaces that judgment, and is waiting on its own registered check.
