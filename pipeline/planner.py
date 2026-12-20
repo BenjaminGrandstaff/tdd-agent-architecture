@@ -25,11 +25,6 @@ For each test:
 - inputs: the exact data the test sets up, in the repo's real formats and paths, as the
   code reads them (file names, file contents, arguments). Read the source to find them;
   never guess a format.
-- asserts: exactly one acceptable result. Do not allow alternatives (a regex with an
-  optional part such as `#?`, "X or Y", "at least") unless the CR leaves the choice open.
-  When the result goes into an existing file (settings, docs, a list), it follows how
-  that file's other entries are written (active or commented out, order, format): look at
-  them and say which.
 - Choose inputs that rule out easy shortcuts: if a criterion says columns line up, use
   names longer than any fixed width someone might pick; if it says sorted, give the input
   unsorted.

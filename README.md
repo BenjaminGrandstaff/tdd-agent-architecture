@@ -129,4 +129,5 @@ Jenkins "Secret text" credential named `anthropic-api-key`, billed to that key.
   Every run in the measurement passed. Per-agent models (`TDD_MODEL_<AGENT>`) are
   supported. Models are chosen by a fixed procedure ([model selection](docs/model-selection.md)):
   the first experiment, Sonnet 5.5 for the test writer and implementer, cut cost to 65%
-  but failed level 3 twice in 3 runs, so it was rejected and every agent stays on Opus 5.5.
+  but failed level 3 twice in 3 runs, so it was rejected. A prompt fix for that failure also
+  failed its own check (experiment 1b), so it was reverted; every agent stays on Opus 5.5.

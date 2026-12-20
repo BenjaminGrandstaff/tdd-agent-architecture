@@ -1,0 +1,82 @@
+level-1: passed 3/3 baseline, 3/3 candidate; cost $0.34 -> $0.31
+level-2: passed 3/3 baseline, 3/3 candidate; cost $0.86 -> $0.70
+level-3: passed 2/3 baseline, 2/3 candidate; cost $1.08 -> $0.82
+level-4: passed 3/3 baseline, 3/3 candidate; cost $1.67 -> $1.26
+cost over the matrix (mean per case, summed): $3.95 -> $3.09 (78%; must be at most 90%)
+
+per agent, baseline: {
+ "analyst": {
+  "first_try": "12/12",
+  "retries": 0,
+  "cost_per_run": 0.047
+ },
+ "implementer": {
+  "first_try": "28/28",
+  "retries": 0,
+  "cost_per_run": 0.145
+ },
+ "locator": {
+  "first_try": "12/12",
+  "retries": 0,
+  "cost_per_run": 0.078
+ },
+ "refactorer": {
+  "first_try": "12/12",
+  "retries": 0,
+  "cost_per_run": 0.034
+ },
+ "reviewer": {
+  "first_try": "12/12",
+  "retries": 0,
+  "cost_per_run": 0.089
+ },
+ "test-planner": {
+  "first_try": "11/12",
+  "retries": 1,
+  "cost_per_run": 0.22
+ },
+ "test-writer": {
+  "first_try": "95/95",
+  "retries": 0,
+  "cost_per_run": 0.375
+ }
+}
+per agent, candidate: {
+ "analyst": {
+  "first_try": "12/12",
+  "retries": 0,
+  "cost_per_run": 0.049
+ },
+ "implementer": {
+  "first_try": "31/31",
+  "retries": 0,
+  "cost_per_run": 0.081
+ },
+ "locator": {
+  "first_try": "12/12",
+  "retries": 0,
+  "cost_per_run": 0.083
+ },
+ "refactorer": {
+  "first_try": "12/12",
+  "retries": 0,
+  "cost_per_run": 0.035
+ },
+ "reviewer": {
+  "first_try": "12/12",
+  "retries": 0,
+  "cost_per_run": 0.09
+ },
+ "test-planner": {
+  "first_try": "10/12",
+  "retries": 2,
+  "cost_per_run": 0.225
+ },
+ "test-writer": {
+  "first_try": "97/100",
+  "retries": 3,
+  "cost_per_run": 0.21
+ }
+}
+
+ACCEPT

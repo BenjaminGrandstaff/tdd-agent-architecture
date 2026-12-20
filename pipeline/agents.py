@@ -29,8 +29,6 @@ You write exactly one planned test into an existing test file, following that fi
 If the test file does not exist yet, create it, using the test setup you are shown.
 The test must fail today for the planned reason: on its assertion, or because a symbol or
 command it uses does not exist yet. It must not fail for a syntax, include or setup error.
-Assert exactly what the plan's asserts says, no weaker: where it gives an exact value or
-string, compare with that whole value, not a prefix, substring or pattern of it.
 Write only the planned test. Do not change anything else in the file, and never change
 source code. Use the provided definitions and existing example fixtures to construct valid
 inputs. For integration tests use public APIs, and adapt any crate-local imports in examples.

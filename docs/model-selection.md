@@ -84,8 +84,11 @@ what the plan says (finding 34). Then:
 
 | Step | Verdict |
 |---|---|
-| Fix kept (baseline-2 against baseline) | Pending |
-| 1b: cheap-builders against baseline-2 | Pending |
+| Fix kept (baseline-2 against baseline) | **Reject** ([results](../evals/baseline-2/decision.txt)): with Opus everywhere, level 3 failed 1 of 3 (0 of 3 before). The fix is reverted, and 1b stops |
+| 1b: cheap-builders against baseline-2 | Void: it would have been ACCEPT ([results](../evals/exp1b-cheap-builders/decision.txt), 78% of the cost, the same pass rates as baseline-2), but it counted only if the fix was kept |
+
+Every level 3 failure in 1b, on either model, was the reviewer stopping a run because a
+criterion's only test passed before the change, so it proved nothing (finding 35).
 
 A change to the analyst, planner or reviewer needs a matrix that includes the cases
 built to catch their mistakes: the level 5 stop cases and the review cases.
