@@ -1,0 +1,1118 @@
+[
+  {
+    "run": "runs/evals/baseline-3/level-1-1",
+    "case": "level-1",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 0.3877,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0353,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.0387,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.0823,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 6,
+        "cost": 0.1399,
+        "tasks": 6,
+        "first_try": 6,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 1,
+        "cost": 0.0226,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0199,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.049,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-1-2",
+    "case": "level-1",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 0.2665,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0281,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.0269,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.055,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 4,
+        "cost": 0.0845,
+        "tasks": 4,
+        "first_try": 4,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 1,
+        "cost": 0.0182,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0185,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0353,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-1-3",
+    "case": "level-1",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 0.2581,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0194,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.0271,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.0574,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 4,
+        "cost": 0.0833,
+        "tasks": 4,
+        "first_try": 4,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 1,
+        "cost": 0.0187,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0171,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0351,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-2-1",
+    "case": "level-2",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 0.7857,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0313,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.0347,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.1751,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 5,
+        "cost": 0.2344,
+        "tasks": 5,
+        "first_try": 5,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 4,
+        "cost": 0.203,
+        "tasks": 4,
+        "first_try": 4,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0413,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0659,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-2-2",
+    "case": "level-2",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 0.8639,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0326,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.0615,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.1927,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 6,
+        "cost": 0.2687,
+        "tasks": 6,
+        "first_try": 6,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 4,
+        "cost": 0.1878,
+        "tasks": 4,
+        "first_try": 4,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0426,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.078,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-2-3",
+    "case": "level-2",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 0.9127,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0341,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.0777,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.1827,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 6,
+        "cost": 0.3262,
+        "tasks": 6,
+        "first_try": 6,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 4,
+        "cost": 0.18,
+        "tasks": 4,
+        "first_try": 4,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0396,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0724,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-3-1",
+    "case": "level-3",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 1.3064,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0482,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.0578,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.2287,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 10,
+        "cost": 0.5463,
+        "tasks": 10,
+        "first_try": 10,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 4,
+        "cost": 0.2458,
+        "tasks": 4,
+        "first_try": 4,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.049,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.1306,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-3-2",
+    "case": "level-3",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 0.9838,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0434,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.061,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.2067,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 10,
+        "cost": 0.3244,
+        "tasks": 10,
+        "first_try": 10,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 5,
+        "cost": 0.2127,
+        "tasks": 5,
+        "first_try": 5,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0481,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0875,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-3-3",
+    "case": "level-3",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 0.9499,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0466,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.0614,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.1958,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 9,
+        "cost": 0.2844,
+        "tasks": 9,
+        "first_try": 9,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 5,
+        "cost": 0.2233,
+        "tasks": 5,
+        "first_try": 5,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0468,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0916,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-4-1",
+    "case": "level-4",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 2.029,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.1037,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.1414,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.3456,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 13,
+        "cost": 1.0301,
+        "tasks": 13,
+        "first_try": 13,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 2,
+        "cost": 0.2541,
+        "tasks": 2,
+        "first_try": 2,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0523,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.1018,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-4-2",
+    "case": "level-4",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 1.665,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.0993,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.1397,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.3678,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 11,
+        "cost": 0.7433,
+        "tasks": 11,
+        "first_try": 11,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 1,
+        "cost": 0.1641,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0515,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0993,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/level-4-3",
+    "case": "level-4",
+    "config": "default",
+    "passed": true,
+    "stopped_at": null,
+    "hidden_tests_pass": true,
+    "review": "pass",
+    "cost": 1.4457,
+    "agents": {
+      "analyst": {
+        "calls": 1,
+        "cost": 0.1014,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "locator": {
+        "calls": 1,
+        "cost": 0.1329,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-planner": {
+        "calls": 1,
+        "cost": 0.3785,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "test-writer": {
+        "calls": 10,
+        "cost": 0.5215,
+        "tasks": 10,
+        "first_try": 10,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "implementer": {
+        "calls": 2,
+        "cost": 0.184,
+        "tasks": 2,
+        "first_try": 2,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "refactorer": {
+        "calls": 1,
+        "cost": 0.0482,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0792,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/review-untested-extra-1",
+    "case": "review-untested-extra",
+    "config": "default",
+    "passed": true,
+    "stopped_at": "review",
+    "hidden_tests_pass": null,
+    "review": "fail",
+    "cost": 0.0362,
+    "agents": {
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0362,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/review-untested-extra-2",
+    "case": "review-untested-extra",
+    "config": "default",
+    "passed": true,
+    "stopped_at": "review",
+    "hidden_tests_pass": null,
+    "review": "fail",
+    "cost": 0.0181,
+    "agents": {
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0181,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/review-untested-extra-3",
+    "case": "review-untested-extra",
+    "config": "default",
+    "passed": true,
+    "stopped_at": "review",
+    "hidden_tests_pass": null,
+    "review": "fail",
+    "cost": 0.0183,
+    "agents": {
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0183,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/review-hidden-extra-1",
+    "case": "review-hidden-extra",
+    "config": "default",
+    "passed": true,
+    "stopped_at": "review",
+    "hidden_tests_pass": null,
+    "review": "fail",
+    "cost": 0.0361,
+    "agents": {
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0361,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/review-hidden-extra-2",
+    "case": "review-hidden-extra",
+    "config": "default",
+    "passed": true,
+    "stopped_at": "review",
+    "hidden_tests_pass": null,
+    "review": "fail",
+    "cost": 0.0182,
+    "agents": {
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0182,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  },
+  {
+    "run": "runs/evals/baseline-3/review-hidden-extra-3",
+    "case": "review-hidden-extra",
+    "config": "default",
+    "passed": true,
+    "stopped_at": "review",
+    "hidden_tests_pass": null,
+    "review": "fail",
+    "cost": 0.0188,
+    "agents": {
+      "reviewer": {
+        "calls": 1,
+        "cost": 0.0188,
+        "tasks": 1,
+        "first_try": 1,
+        "retries": 0,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      }
+    }
+  }
+]

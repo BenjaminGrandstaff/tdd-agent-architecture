@@ -111,7 +111,7 @@ stop before step 8a, so this change cannot reach them. Then:
 
 | Step | Verdict |
 |---|---|
-| Change kept (baseline-3 against baseline-r) | Pending |
+| Change kept (baseline-3 against baseline-r) | **Accept** ([results](../evals/baseline-3/decision.txt)): 18 of 18 runs passed, level 3 included; the review cases still stop at review |
 | 1c: cheap-builders against baseline-3 | Pending |
 
 A change to the analyst, planner or reviewer needs a matrix that includes the cases
